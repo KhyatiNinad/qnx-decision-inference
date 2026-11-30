@@ -1,0 +1,16 @@
+QNX Decision Inference Engine
+Copyright 2026 QNX Harness Adapter Contributors
+
+This project integrates with the QNX-provided ONNX Runtime APK package
+(onnxruntime v1.24.4-r0, MIT License, pre-built by QNX / BlackBerry Limited).
+This project did NOT port ONNX Runtime. The ort_c_worker.c file calls
+libonnxruntime.so at runtime via the ONNX Runtime C API.
+
+Laya model weights (model_fp16.onnx, model_fp16.onnx_data, tokenizer.json,
+config.json) are governed by the Apache 2.0 License from the upstream
+HuggingFace repository: onnx-community/laya-typed-decisions-ONNX.
+No model weights are committed to this repository.
+
+Trademark Acknowledgement:
+"QNX" is a descriptive term only. Not affiliated with or endorsed by
+BlackBerry Limited or QNX Software Systems.

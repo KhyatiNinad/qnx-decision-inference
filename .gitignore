@@ -66,3 +66,16 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+*.md
+!README.md
+
+# Model weights & Python artifacts (never commit weights)
+*.onnx
+*.onnx_data
+*.gguf
+*.bin
+__pycache__/
+*.pyc
+build/
+build-*/
