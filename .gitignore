@@ -67,9 +67,6 @@ vcpkg_installed/
 Testing/
 .cache/
 
-*.md
-!README.md
-
 # Model weights & Python artifacts (never commit weights)
 *.onnx
 *.onnx_data

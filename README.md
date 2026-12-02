@@ -3,7 +3,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Target: QNX 8.0](https://img.shields.io/badge/Target-QNX%20Neutrino%208.0-green.svg)](#prerequisites)
 
-**Deterministic ONNX + Laya decision inference on QNX Neutrino 8.0, with bounded-latency IPC, zero-copy shared memory, and admission control.**
+**Adapter-based universal decision model inference engine for QNX Neutrino 8.0 — supporting `/v1/systemone`, `/v1/decisions`, QNX IPC + zero-copy shared memory, micro-batching, and real-time admission control.**
 
 > **Trademark Notice:** `"QNX"` is a descriptive term only. This project is not affiliated with, sponsored by, or endorsed by BlackBerry Limited or QNX Software Systems.  
 > **Timing Caveat:** All timing figures are QEMU/software-emulation results only. No hardware benchmarks are claimed. Results on real QNX hardware will differ.
@@ -12,20 +12,34 @@
 
 ## What Is a Decision Model?
 
-Unlike generative LLMs that emit variable-length text tokens step by step, a **typed decision model** evaluates a structured query (`[state, question, options]`) in a **single forward pass** and outputs calibrated probabilities over fixed choices (`ALLOW` / `DENY`, or discrete option scores). One-pass inference gives predictable compute cost and Platt/temperature-calibrated probabilities — ideal for latency-bounded edge actuation gates.
+Unlike generative LLMs that emit variable-length text tokens step by step, a **typed decision model** evaluates a structured query (`[state, question(s), options]`) in a **single forward pass** and outputs calibrated probabilities over fixed choices (`ALLOW` / `DENY`, categorical choices, or ordinal expectation scores). One-pass inference gives predictable compute cost and Platt/temperature-calibrated probabilities — ideal for latency-bounded edge actuation gates.
 
 ---
 
-## Architecture
+## Plug-and-Play Adapter Architecture
+
+`qnx-decision-inference` separates ingress transport, canonical decision IR, model-family prompt/tensor packing, tokenizers, and ABI-isolated execution backends. New models drop in via `decision_manifest.yaml` or by implementing `IDecisionModelAdapter` — see **[docs/extending-adapters.md](docs/extending-adapters.md)** for the full step-by-step developer guide.
 
 ```mermaid
 flowchart LR
-  CLIENT["Client / Safety Gate (QNX MsgSend + TimerTimeout)"] -->|"QnxInferMsg / SHM"| DET["detinfer (C++17 / ArenaAllocator + AdmissionController)"]
-  SVC["ladecided (name_attach Service)"] --> LIB["libladecide (LayaEngine BPE + MultiQTypeCalibration)"]
-  DET -->|"Binary/SHM Pipe"| WRK["ort_c_worker (Pure C11 / ABI Isolation)"]
-  LIB -->|"Mutex + poll() Pipe"| WRK
-  WRK -->|"ORT C API (Sequential, No Spin)"| ORT["libonnxruntime.so (QNX apk v1.24.4-r0)"]
+  IN["HTTP (/v1/systemone, /v1/decisions)\nQNX IPC (LayaIpcMsg v1/v2 + SHM)\nCLI (--laya-dir, --serve-http)"] --> CORE["Canonical Decision IR\n+ laya.cpp Micro-Batcher\n+ AdmissionController (fallback_chain)"]
+  CORE --> FAM["Model Family Adapters\nLayaMasked (Laya, Julia-1)\nSeqClassifier (DeBERTa, PromptGuard)\nPointerHead (Kev-4B/9B)\nCausalLogit (Nimble-9B, d1)\nTabularVector | RemoteSystemOne (Mammoth-1)"]
+  FAM --> RT["ABI-Isolated Backends\nort_c_worker (Pure C11, ORT APK 1.24.4-r0)\nGgufLlamaBackend (Clang-21 Isolated HTTP)\nRuleFallbackBackend"]
 ```
+
+### Supported Models & Hardware Sizing
+
+| Model Family | Backbone / Scoring | Memory / Hardware Spec | Status on QNX 8.0 QEMU (`8 GiB`) |
+|---|---|---|---|
+| **Tabular Risk Gate** | 1..64 float32 → Platt sigmoid | `<64 MB` RAM | ✅ **Live QNX QEMU Tested** (`risk_model.onnx`) |
+| **Laya** (`421M FP16`) | ModernBERT-large `[MASK]` + multi-qtype temp softmax | `~2–4 GB` RAM (`~811 MiB` model files) | ✅ **Live QNX QEMU Tested** (`noul` P(true) verified) |
+| **Qwen3.5-2B** (via GGUF/HTTP) | `llama-server` APK (`0.0.9006-r1`) logprobs/chat bridge | `~1.9 GB` GGUF+mmproj | ✅ **Live QNX QEMU Verified** (`llama-server` APK present) |
+| **Julia-1** (`144.3M`) | `mmBERT-small` Unigram 256k encoder | `~1 GB` RAM | Adapter / Unigram tokenizer spec |
+| **Kev-4B / Kev-9B** | Qwen3.5-Base + LoRA + Pointer Head | `4B Q4: ~3 GB`; **`9B Q4_K_M: min 10 GB RAM / 12 GB VRAM`** (`Q8/FP16: 16–24 GB+`) | **Adapter + Spec + Synthetic Fixture Tested Only** (9B exceeds 8 GiB QEMU) |
+| **Nimble-9B v2** | Contrastive Causal LM option logprobs (`Apache 2.0`) | **`Q4_K_M: min 10 GB RAM / 12 GB VRAM`** (`Q8/FP16: 16–24 GB+`) | **Adapter + Spec + Synthetic Fixture Tested Only** (exceeds 8 GiB QEMU) |
+| **Mammoth-1 / OpenJev** (`27B`) | Host/accelerator offload (`POST /v1/systemone`) | **`24 GB+ VRAM`** remote node (`MIT`) | **HTTP Offload (`RemoteSystemOneAdapter`) + Mock Tests Only** |
+
+*Want to add another decision model? Follow the step-by-step instructions in **[docs/extending-adapters.md](docs/extending-adapters.md)**.*
 
 ### Our Code vs. QNX Packages
 
@@ -109,9 +123,9 @@ qnx-decision-inference/
 ├── libladecide/             # C++17 BPE tokenizer, SequenceBuilder, Platt calibration, LayaEngine
 ├── service/                 # ladecided QNX name_attach IPC daemon
 ├── host/                    # parity_check.py + 500 golden parity fixtures
-├── models/                  # Model documentation + download instructions (no weights committed)
+├── models/                  # Model documentation + manifests + download instructions (no weights committed)
 ├── scripts/                 # generate_risk_model.py, run_tests.sh
-├── docs/                    # codelab.md
+├── docs/                    # codelab.md, extending-adapters.md (guide for new model adapters)
 └── tests/                   # test_detinfer.cpp, test_ladecide.cpp, test_laya_real.py
 ```
 
