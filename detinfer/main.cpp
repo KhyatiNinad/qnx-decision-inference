@@ -536,7 +536,9 @@ int run_demo(const std::string& model_path) {
 
 void print_usage(const char* prog) {
     std::cerr << "Usage: " << prog
-              << " [--demo] [--model <path.onnx>] [--channel <name>] [--pin-cpu <mask>] [--prio <1..255>] [--p99-budget-us <us>] [--shm]\n";
+              << " [--demo] [--model <path.onnx>] [--channel <name>] [--pin-cpu <mask>] [--prio <1..255>]\n"
+              << "       [--p99-budget-us <us>] [--shm] [--batch-wait-ms <ms>] [--max-batch-questions <N>]\n"
+              << "       [--max-queue-depth <N>] [--no-batching]\n";
 }
 
 } // namespace
@@ -546,11 +548,15 @@ int main(int argc, char* argv[]) {
 
     bool demo = false;
     bool use_shm = false;
+    bool no_batching = false;
     std::string model_path;
     std::string channel_name = "detinfer_ch";
     unsigned long cpu_mask = 0;
     int rt_prio = 0;
     std::uint64_t p99_budget_us = 10000;
+    std::uint32_t batch_wait_ms = 2;
+    std::uint32_t max_batch_questions = 8;
+    std::size_t max_queue_depth = 8;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -558,6 +564,18 @@ int main(int argc, char* argv[]) {
             demo = true;
         } else if (arg == "--shm") {
             use_shm = true;
+        } else if (arg == "--no-batching") {
+            no_batching = true;
+        } else if (arg == "--batch-wait-ms") {
+            if (i + 1 >= argc) { print_usage(argv[0]); return 2; }
+            batch_wait_ms = static_cast<std::uint32_t>(std::strtoul(argv[++i], nullptr, 10));
+        } else if (arg == "--max-batch-questions") {
+            if (i + 1 >= argc) { print_usage(argv[0]); return 2; }
+            max_batch_questions = static_cast<std::uint32_t>(std::strtoul(argv[++i], nullptr, 10));
+        } else if (arg == "--max-queue-depth") {
+            if (i + 1 >= argc) { print_usage(argv[0]); return 2; }
+            max_queue_depth = static_cast<std::size_t>(std::strtoul(argv[++i], nullptr, 10));
+            if (max_queue_depth == 0) max_queue_depth = 1;
         } else if (arg == "--model") {
             if (i + 1 >= argc) { print_usage(argv[0]); return 2; }
             model_path = argv[++i];
@@ -642,9 +660,12 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    (void)batch_wait_ms;
+    (void)max_batch_questions;
+    (void)no_batching;
     detinfer::ArenaAllocator worker_arena(kArenaBytes);
     detinfer::LatencyTracker latency_tracker;
-    detinfer::AdmissionController admission(8, p99_budget_us);
+    detinfer::AdmissionController admission(max_queue_depth, p99_budget_us);
     detinfer::ChannelServer server(channel_name);
     if (!server.start([&](const detinfer::InferRequest& req) -> detinfer::InferResponse {
             detinfer::emit_trace_marker("detinfer_infer_start");

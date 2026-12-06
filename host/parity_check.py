@@ -71,6 +71,16 @@ class TestLayaParity(unittest.TestCase):
             self.assertAlmostEqual(sum(probs), 1.0, places=6)
             argmax = max(range(len(probs)), key=lambda idx: probs[idx])
             self.assertEqual(argmax, case["expected_argmax"])
+            if case["qtype"] == "score":
+                exp_val = sum(i * p for i, p in enumerate(probs))
+                self.assertGreaterEqual(exp_val, 0.0)
+                self.assertLessEqual(exp_val, float(len(probs) - 1))
+
+    def test_ordinal_expected_score_parity(self) -> None:
+        probs = softmax_temp([-1.0, 0.2, 2.5], select_temperature("score", 3))
+        exp_val = sum(i * p for i, p in enumerate(probs))
+        self.assertGreater(exp_val, 1.4)
+        self.assertLess(exp_val, 2.0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,140 @@
+# Default Decision Model Manifest for qnx-decision-inference
+# No model weights are committed to this repository.
+# Non-permissive weights (e.g. LFM-Open-1.0) are blocked unless allow_restricted_licenses: true.
+allow_restricted_licenses: false
+
+models:
+  - id: tabular-risk-fast
+    aliases: ["risk-gate", "safety-gate-fast"]
+    family_adapter: tabular_float
+    tokenizer: runtime_native
+    backend: ort_c_worker
+    model_path: models/risk_model.onnx
+    license: Apache-2.0
+    min_ram_mb: 64
+    min_vram_mb: 0
+    fallback_chain:
+      - tabular-risk-fast
+      - rule-abstain-emergency
+
+  - id: laya-421m-fp16
+    aliases: ["laya-latest", "jev-latest", "default"]
+    family_adapter: laya_masked
+    tokenizer: bytelevel_bpe
+    backend: ort_c_worker
+    bundle_dir: /data/home/qnxuser/models/laya
+    model_path: /data/home/qnxuser/models/laya/model_fp16.onnx
+    tokenizer_path: /data/home/qnxuser/models/laya/tokenizer.json
+    config_path: /data/home/qnxuser/models/laya/config.json
+    sha256: "94c25ed9a1ebe3f13b85bdbd54cd20ed407fb1993e3993f3deda1bc5662b8ae1"
+    license: Apache-2.0
+    min_ram_mb: 2048
+    min_vram_mb: 0
+    fallback_chain:
+      - laya-421m-fp16
+      - tabular-risk-fast
+      - rule-abstain-emergency
+
+  - id: julia-1-edge
+    aliases: ["julia-1", "laya-multilingual"]
+    family_adapter: laya_masked
+    tokenizer: unigram_sp
+    backend: ort_c_worker
+    bundle_dir: /data/home/qnxuser/models/julia-1
+    license: Apache-2.0
+    min_ram_mb: 1024
+    min_vram_mb: 0
+    fallback_chain:
+      - julia-1-edge
+      - tabular-risk-fast
+      - rule-abstain-emergency
+
+  - id: qwen35-2b-gguf
+    aliases: ["qwen-edge"]
+    family_adapter: causal_logit
+    tokenizer: runtime_native
+    backend: llama_http
+    endpoint_url: http://127.0.0.1:8080
+    model_path: /data/models/Qwen3.5-2B-UD-Q4_K_XL.gguf
+    sha256: "0af96165ea615bea39a04118d63f0b6d35908aea850ee4a51aa6151d851b8b35"
+    license: Apache-2.0
+    min_ram_mb: 2048
+    min_vram_mb: 0
+    fallback_chain:
+      - qwen35-2b-gguf
+      - rule-abstain-emergency
+
+  # High-memory / hardware-tier presets (Synthetic / Mock tested on 8 GiB QEMU)
+  - id: kev-4b
+    aliases: ["kev-edge"]
+    family_adapter: pointer_head
+    tokenizer: bytelevel_bpe
+    backend: ort_c_worker
+    license: MIT
+    min_ram_mb: 3584
+    min_vram_mb: 4096
+    pointer_scale: 0.125
+    fallback_chain:
+      - kev-4b
+      - laya-421m-fp16
+      - rule-abstain-emergency
+
+  - id: kev-9b
+    aliases: ["kev-9b-q4"]
+    family_adapter: pointer_head
+    tokenizer: bytelevel_bpe
+    backend: ort_c_worker
+    license: MIT
+    min_ram_mb: 10240
+    min_vram_mb: 12288
+    pointer_scale: 0.125
+    fallback_chain:
+      - kev-9b
+      - kev-4b
+      - rule-abstain-emergency
+
+  - id: nimble-9b-v2
+    aliases: ["nimble-9b"]
+    family_adapter: causal_logit
+    tokenizer: runtime_native
+    backend: llama_http
+    endpoint_url: http://127.0.0.1:8080
+    license: Apache-2.0
+    min_ram_mb: 10240
+    min_vram_mb: 12288
+    fallback_chain:
+      - nimble-9b-v2
+      - rule-abstain-emergency
+
+  - id: mammoth-1-27b
+    aliases: ["mammoth-1", "openjev-27b"]
+    family_adapter: remote_systemone
+    tokenizer: runtime_native
+    backend: remote_http
+    endpoint_url: http://127.0.0.1:8090/v1/systemone
+    license: MIT
+    min_ram_mb: 24576
+    min_vram_mb: 24576
+    fallback_chain:
+      - mammoth-1-27b
+      - laya-421m-fp16
+      - rule-abstain-emergency
+
+  # Restricted model — blocked by SPDX policy gate by default
+  - id: lfm3-1.7b-d1
+    aliases: ["d1"]
+    family_adapter: causal_logit
+    tokenizer: runtime_native
+    backend: llama_http
+    license: LFM-Open-1.0
+    min_ram_mb: 1536
+    min_vram_mb: 0
+
+  - id: rule-abstain-emergency
+    aliases: ["emergency-abstain"]
+    family_adapter: causal_logit
+    tokenizer: runtime_native
+    backend: rule_fallback
+    license: Apache-2.0
+    min_ram_mb: 1
+    min_vram_mb: 0

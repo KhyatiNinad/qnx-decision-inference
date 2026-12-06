@@ -23,10 +23,14 @@ endif()
 add_test(NAME detinfer_unit_tests COMMAND test_detinfer)
 
 add_executable(test_ladecide tests/test_ladecide.cpp)
-target_link_libraries(test_ladecide PRIVATE ladecide Threads::Threads)
-target_include_directories(test_ladecide PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/libladecide/include)
+target_link_libraries(test_ladecide PRIVATE ladecide_http ladecide Threads::Threads)
+target_include_directories(test_ladecide PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/libladecide/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/service
+)
 if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
     target_compile_definitions(test_ladecide PRIVATE _QNX_SOURCE)
+    target_link_libraries(test_ladecide PRIVATE socket)
 endif()
 add_test(NAME ladecide_unit_tests COMMAND test_ladecide)
 

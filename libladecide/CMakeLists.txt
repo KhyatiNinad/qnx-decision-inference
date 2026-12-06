@@ -9,6 +9,12 @@ find_package(Threads REQUIRED)
 add_library(ladecide STATIC
     src/scorer.cpp
     src/calibration.cpp
+    src/json_util.cpp
+    src/tokenizer.cpp
+    src/model_registry.cpp
+    src/http_client.cpp
+    src/decision_adapters.cpp
+    src/decision_runtime.cpp
     src/laya_engine.cpp
 )
 target_include_directories(ladecide PUBLIC
@@ -28,4 +34,5 @@ endif()
 target_link_libraries(ladecide PUBLIC Threads::Threads)
 if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
     target_compile_definitions(ladecide PRIVATE _QNX_SOURCE)
+    target_link_libraries(ladecide PUBLIC socket)
 endif()
