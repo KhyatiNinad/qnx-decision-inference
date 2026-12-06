@@ -20,12 +20,20 @@ Unlike generative LLMs that emit variable-length text tokens step by step, a **t
 
 `qnx-decision-inference` separates ingress transport, canonical decision IR, model-family prompt/tensor packing, tokenizers, and ABI-isolated execution backends. New models drop in via `decision_manifest.yaml` or by implementing `IDecisionModelAdapter` — see **[docs/extending-adapters.md](docs/extending-adapters.md)** for the full step-by-step developer guide.
 
+![5-Layer Decision Inference Adapter Architecture](docs/assets/architecture-5layer.svg)
+
 ```mermaid
 flowchart LR
   IN["HTTP (/v1/systemone, /v1/decisions)\nQNX IPC (LayaIpcMsg v1/v2 + SHM)\nCLI (--laya-dir, --serve-http)"] --> CORE["Canonical Decision IR\n+ laya.cpp Micro-Batcher\n+ AdmissionController (fallback_chain)"]
   CORE --> FAM["Model Family Adapters\nLayaMasked (Laya, Julia-1)\nSeqClassifier (DeBERTa, PromptGuard)\nPointerHead (Kev-4B/9B)\nCausalLogit (Nimble-9B, d1)\nTabularVector | RemoteSystemOne (Mammoth-1)"]
   FAM --> RT["ABI-Isolated Backends\nort_c_worker (Pure C11, ORT APK 1.24.4-r0)\nGgufLlamaBackend (Clang-21 Isolated HTTP)\nRuleFallbackBackend"]
 ```
+
+### Micro-Batching, `fallback_chain` & QNX ABI Isolation
+
+![/v1/systemone Micro-Batching & Fallback Sequence](docs/assets/systemone-batch-flow.svg)
+
+![QNX 8.0 C++ ABI Isolation Boundary](docs/assets/qnx-abi-isolation.svg)
 
 ### Supported Models & Hardware Sizing
 
@@ -125,7 +133,7 @@ qnx-decision-inference/
 ├── host/                    # parity_check.py + 500 golden parity fixtures
 ├── models/                  # Model documentation + manifests + download instructions (no weights committed)
 ├── scripts/                 # generate_risk_model.py, run_tests.sh
-├── docs/                    # codelab.md, extending-adapters.md (guide for new model adapters)
+├── docs/                    # codelab.md, extending-adapters.md, assets/*.svg architecture diagrams
 └── tests/                   # test_detinfer.cpp, test_ladecide.cpp, test_laya_real.py
 ```
 
