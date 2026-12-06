@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <rect width="920" height="340" rx="14" fill="#0f172a"/>
+  <text x="460" y="34" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">QNX 8.0 C++ ABI Isolation Boundary</text>
+  <text x="460" y="54" text-anchor="middle" fill="#94a3b8" font-size="12">Why q++ (libstdc++) Applications Must Never Directly Link APK libc++ / Clang-21 Runtime Libraries</text>
+
+  <!-- Left box: QNX SDP App -->
+  <rect x="34" y="80" width="250" height="225" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="159" y="106" text-anchor="middle" fill="#38bdf8" font-size="13.5" font-weight="700">QNX SDP 8.0 App Zone</text>
+  <text x="159" y="124" text-anchor="middle" fill="#cbd5e1" font-size="11">Built with q++ / QCC 12.2.0 (libstdc++)</text>
+  <rect x="52" y="140" width="214" height="36" rx="6" fill="#0f172a" stroke="#475569"/>
+  <text x="159" y="162" text-anchor="middle" fill="#e2e8f0" font-size="11.5">ladecided / tollgated / detinfer</text>
+  <rect x="52" y="188" width="214" height="36" rx="6" fill="#0f172a" stroke="#475569"/>
+  <text x="159" y="210" text-anchor="middle" fill="#e2e8f0" font-size="11.5">libladecide.a (Tokenizers + Adapters)</text>
+  <rect x="52" y="236" width="214" height="46" rx="6" fill="#0f172a" stroke="#22c55e"/>
+  <text x="159" y="256" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700">Safety Envelope</text>
+  <text x="159" y="272" text-anchor="middle" fill="#cbd5e1" font-size="10.5">mlockall + SIGEV_PULSE + fail-closed</text>
+
+  <!-- Middle IPC Boundary -->
+  <rect x="322" y="80" width="250" height="225" rx="10" fill="#172554" stroke="#60a5fa" stroke-dasharray="6 4" stroke-width="1.8"/>
+  <text x="447" y="106" text-anchor="middle" fill="#93c5fd" font-size="13.5" font-weight="700">Clean ABI Boundary</text>
+  <rect x="340" y="128" width="214" height="50" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="447" y="149" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">Binary Pipe + shm_open SHM v2</text>
+  <text x="447" y="166" text-anchor="middle" fill="#94a3b8" font-size="10">ORT_BIN_CMD_INFER_TENSORS / BATCH_IDS</text>
+
+  <rect x="340" y="194" width="214" height="46" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="447" y="214" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">POSIX Loopback HTTP (-lsocket)</text>
+  <text x="447" y="230" text-anchor="middle" fill="#94a3b8" font-size="10">127.0.0.1:8080/8090 CRLF + 1 MiB guard</text>
+
+  <rect x="340" y="254" width="214" height="34" rx="6" fill="#450a0a" stroke="#ef4444"/>
+  <text x="447" y="275" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="700">NEVER Direct C++ Symbol Linkage</text>
+
+  <!-- Right box: APK Runtime Zone -->
+  <rect x="610" y="80" width="276" height="225" rx="10" fill="#271b12" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="748" y="106" text-anchor="middle" fill="#fbbf24" font-size="13.5" font-weight="700">QNX Official APK Runtime Zone</text>
+  <text x="748" y="124" text-anchor="middle" fill="#cbd5e1" font-size="11">libc++.so.1 / Clang 21.1.3</text>
+  <rect x="628" y="140" width="240" height="62" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+  <text x="748" y="160" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">ort_c_worker (Pure C11, qcc)</text>
+  <text x="748" y="177" text-anchor="middle" fill="#cbd5e1" font-size="10.5">Links libonnxruntime.so (1.24.4-r0 MIT)</text>
+  <text x="748" y="192" text-anchor="middle" fill="#94a3b8" font-size="10">Runs risk_model.onnx, Laya FP16, Kev, Julia-1</text>
+
+  <rect x="628" y="216" width="240" height="66" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+  <text x="748" y="236" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">llama-server APK (0.0.9006-r1)</text>
+  <text x="748" y="253" text-anchor="middle" fill="#cbd5e1" font-size="10.5">Runs libllama.so / libggml.so (Clang-21)</text>
+  <text x="748" y="268" text-anchor="middle" fill="#94a3b8" font-size="10">Qwen3.5-2B GGUF (QNX) / Nimble-9B (Offload)</text>
+
+  <!-- Connectors -->
+  <line x1="284" y1="154" x2="340" y2="154" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="554" y1="154" x2="628" y2="168" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="284" y1="217" x2="340" y2="217" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="554" y1="217" x2="628" y2="246" stroke="#f59e0b" stroke-width="2"/>
+</svg>
