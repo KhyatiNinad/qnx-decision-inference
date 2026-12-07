@@ -76,7 +76,7 @@
 
   <!-- Header -->
   <text x="480" y="38" text-anchor="middle" fill="#0f172a" font-size="20" font-weight="700" letter-spacing="-0.3">qnx-decision-inference — 5-Layer Plug-and-Play Adapter Architecture</text>
-  <text x="480" y="59" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="500">Single-Pass Calibrated Decision Inference with ABI Isolation &amp; Fail-Closed Guarantees on QNX Neutrino 8.0</text>
+  <text x="480" y="59" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="500">Single-Pass Calibrated Decision Inference with ABI Isolation &amp; Fail-Closed Guarantees on QNX OS 8.0</text>
 
   <!-- Layer 1 -->
   <g filter="url(#glass-shadow)">

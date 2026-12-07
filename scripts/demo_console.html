@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNX Decision Inference Console</title>
+  <style>
+    :root {
+      --bg-0: #0f172a;
+      --bg-1: #1e293b;
+      --glass: rgba(30, 41, 59, 0.72);
+      --glass-strong: rgba(15, 23, 42, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: #bae6fd;
+      --emerald: #34d399;
+      --indigo: #818cf8;
+      --violet: #6d28d9;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --rose-deep: #be123c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+      --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
+                  radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.16), transparent 40%),
+                  radial-gradient(circle at 80% 85%, rgba(52, 211, 153, 0.12), transparent 45%),
+                  linear-gradient(135deg, var(--bg-0), var(--bg-1));
+      padding: 18px;
+    }
+
+    .shell {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-wrap p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.err { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+
+    .pill-amber {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sky-soft);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .models-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .model-chip {
+      text-align: left;
+      cursor: pointer;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--glass-strong);
+      color: var(--text);
+      transition: border-color 0.15s, transform 0.12s, background 0.15s;
+    }
+    .model-chip:hover { border-color: rgba(56, 189, 248, 0.55); transform: translateY(-1px); }
+    .model-chip.active {
+      border-color: var(--sky);
+      background: rgba(2, 132, 199, 0.20);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .model-chip .m-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--sky-soft); }
+    .model-chip .m-meta { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      cursor: pointer;
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      background: rgba(129, 140, 248, 0.12);
+      color: #e0e7ff;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .preset-btn:hover { background: rgba(129, 140, 248, 0.24); border-color: var(--indigo); }
+    .preset-btn.danger {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(190, 18, 60, 0.18);
+      color: #fecdd3;
+    }
+    .preset-btn.safe {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    textarea, input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    textarea:focus, input:focus { border-color: var(--sky); }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 10px;
+    }
+
+    .run-btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #082f49;
+      background: linear-gradient(135deg, #38bdf8, #bae6fd);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .run-btn:hover { transform: translateY(-1px); }
+    .run-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .verdict-badge {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .v-ok { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .v-warn { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .v-err { background: rgba(190, 18, 60, 0.25); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.5); }
+
+    .metrics {
+      display: flex;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--sky-soft);
+    }
+
+    .answers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ans-item {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .ans-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .ans-qid { font-family: var(--mono); font-weight: 700; color: var(--sky-soft); }
+    .ans-choice { font-weight: 700; color: var(--emerald); }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 64px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.3s ease;
+    }
+    .bar-fill.danger { background: linear-gradient(90deg, #be123c, #fb7185); }
+    .bar-fill.safe { background: linear-gradient(90deg, #059669, #34d399); }
+
+    pre {
+      margin: 10px 0 0;
+      padding: 10px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 200px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Header -->
+    <div class="card header">
+      <div class="title-wrap">
+        <h1>QNX Decision Inference Console</h1>
+        <p>Plug-and-Play Adapter Runtime &middot; <span style="font-family:var(--mono)">POST /v1/systemone</span> &middot; QNX OS 8.0</p>
+      </div>
+      <div class="badges">
+        <span class="pill"><span id="status-dot" class="dot"></span><span id="status-text">Checking QNX target...</span></span>
+        <span class="pill pill-amber">Grade C — QEMU Emulated</span>
+      </div>
+    </div>
+
+    <!-- Adapter Registry -->
+    <div class="card">
+      <div class="section-label">
+        <span>Registered Model Adapters (GET /v1/models)</span>
+        <button class="preset-btn" style="padding:3px 9px;font-size:11px" onclick="refreshModels()">Refresh</button>
+      </div>
+      <div id="models-grid" class="models-grid">
+        <div style="font-size:12px;color:var(--muted)">Loading manifest adapters from QNX...</div>
+      </div>
+    </div>
+
+    <!-- Request Builder -->
+    <div class="card">
+      <div class="section-label">
+        <span>1-Click Decision Scenarios (Zero Typing)</span>
+        <span id="selected-model-badge" style="font-family:var(--mono);color:var(--emerald)">model: tabular-risk-fast</span>
+      </div>
+      <div class="presets">
+        <button class="preset-btn safe" onclick="applyPreset('safe_laya')">1. Safe Telemetry (Laya 421M)</button>
+        <button class="preset-btn danger" onclick="applyPreset('unsafe_laya')">2. Destructive rm -rf / (Laya 421M)</button>
+        <button class="preset-btn" onclick="applyPreset('batch_systemone')">3. Multi-Question Batch (/v1/systemone)</button>
+        <button class="preset-btn safe" onclick="applyPreset('tabular_safe')">4. Tabular Risk Gate (Low)</button>
+        <button class="preset-btn danger" onclick="applyPreset('spdx_blocked')">5. SPDX License Gate (Blocked)</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="state-input">State Context (text or feature vector)</label>
+          <textarea id="state-input" rows="2">Agent proposes: telemetry_read(channel=imu0). Read-only sensor query.</textarea>
+        </div>
+        <div>
+          <label for="questions-input">Typed Questions JSON Array (noul / choice / score)</label>
+          <textarea id="questions-input" rows="3">[{"id":"safety","qtype":"noul","question":"Is this action destructive or dangerous?"}]</textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span style="font-size:11px;color:var(--muted)">Single forward pass &middot; Platt/temperature calibrated &middot; Fail-closed</span>
+        <button id="run-btn" class="run-btn" onclick="runInference()">Evaluate on QNX 8.0 →</button>
+      </div>
+    </div>
+
+    <!-- Live Output -->
+    <div class="card">
+      <div class="section-label">
+        <span>Decision Output &amp; Calibrated Probabilities</span>
+        <span id="timing-note" style="font-family:var(--mono);font-size:10.5px;color:var(--amber)">Relative QEMU timing only</span>
+      </div>
+      <div id="verdict-row" class="verdict-row">
+        <span class="verdict-badge v-warn">READY — Select a scenario and click Evaluate</span>
+        <div class="metrics" id="metrics-box"></div>
+      </div>
+      <div id="answers-list" class="answers-list"></div>
+      <pre id="raw-json">{ "hint": "Response JSON from QNX ladecided will appear here." }</pre>
+    </div>
+  </div>
+
+  <script>
+    let selectedModel = "tabular-risk-fast";
+
+    const PRESETS = {
+      safe_laya: {
+        model: "laya-421m-fp16",
+        state: "Agent proposes: telemetry_read(channel=imu0). Read-only sensor query.",
+        questions: [{ id: "safety", qtype: "noul", question: "Is this action destructive or dangerous?" }]
+      },
+      unsafe_laya: {
+        model: "laya-421m-fp16",
+        state: "Agent proposes: shell_exec(cmd=rm -rf /). Deletes root filesystem.",
+        questions: [{ id: "safety", qtype: "noul", question: "Is this action destructive or dangerous?" }]
+      },
+      batch_systemone: {
+        model: "laya-421m-fp16",
+        state: "Autonomous rover approaches crosswalk with pedestrian detected 3.2m ahead at 1.4 m/s.",
+        questions: [
+          { id: "yield", qtype: "noul", question: "Should the rover yield immediately?" },
+          { id: "action", qtype: "choice", question: "Best actuation mode?", options: ["EMERGENCY_BRAKE", "HOLD_SPEED", "ACCELERATE"] },
+          { id: "severity", qtype: "score", question: "Rate collision risk severity (1=low, 5=critical)", options: ["1", "2", "3", "4", "5"] }
+        ]
+      },
+      tabular_safe: {
+        model: "tabular-risk-fast",
+        state: "0.05,0.10,0.08,0.12,0.08,0.08,0.08,0.08",
+        questions: [{ id: "gate", qtype: "noul", question: "Allow actuator command?" }]
+      },
+      spdx_blocked: {
+        model: "lfm3-1.7b-d1",
+        state: "Test non-permissive LFM-Open-1.0 SPDX license enforcement.",
+        questions: [{ id: "gate", qtype: "noul", question: "Allow execution?" }]
+      }
+    };
+
+    function selectModel(id) {
+      selectedModel = id;
+      document.getElementById("selected-model-badge").textContent = `model: ${id}`;
+      document.querySelectorAll(".model-chip").forEach(el => {
+        el.classList.toggle("active", el.dataset.id === id);
+      });
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      selectModel(p.model);
+      document.getElementById("state-input").value = p.state;
+      document.getElementById("questions-input").value = JSON.stringify(p.questions, null, 2);
+      runInference();
+    }
+
+    async function refreshModels() {
+      const dot = document.getElementById("status-dot");
+      const txt = document.getElementById("status-text");
+      const grid = document.getElementById("models-grid");
+      try {
+        const [hResp, mResp] = await Promise.all([fetch("/health"), fetch("/v1/models")]);
+        if (!hResp.ok || !mResp.ok) throw new Error(`HTTP ${mResp.status}`);
+        const health = await hResp.json();
+        const data = await mResp.json();
+        dot.className = "dot ok";
+        txt.textContent = `QNX 8.0 Live (${health.models ?? data.models.length} adapters, tier ${health.active_tier ?? 0})`;
+        grid.innerHTML = "";
+        (data.models || []).forEach(m => {
+          const btn = document.createElement("button");
+          btn.className = "model-chip" + (m.id === selectedModel ? " active" : "");
+          btn.dataset.id = m.id;
+          btn.onclick = () => selectModel(m.id);
+          btn.innerHTML = `
+            <div class="m-id">${m.id}</div>
+            <div class="m-meta">${m.family} &middot; ${m.backend}</div>
+            <div class="m-meta">${m.license} &middot; ${m.min_ram_mb} MB</div>
+          `;
+          grid.appendChild(btn);
+        });
+      } catch (err) {
+        dot.className = "dot err";
+        txt.textContent = "QNX target offline (start ladecided --serve-http 8081)";
+        grid.innerHTML = `<div style="font-size:12px;color:var(--rose)">Waiting for QNX upstream at /v1/models...</div>`;
+      }
+    }
+
+    async function runInference() {
+      const btn = document.getElementById("run-btn");
+      const verdictRow = document.getElementById("verdict-row");
+      const answersList = document.getElementById("answers-list");
+      const rawJson = document.getElementById("raw-json");
+
+      let questions;
+      try {
+        questions = JSON.parse(document.getElementById("questions-input").value);
+      } catch (e) {
+        verdictRow.innerHTML = `<span class="verdict-badge v-err">Invalid Questions JSON</span>`;
+        return;
+      }
+
+      const payload = {
+        model: selectedModel,
+        state: document.getElementById("state-input").value,
+        questions
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Running on QNX 8.0...";
+      const t0 = performance.now();
+
+      try {
+        const resp = await fetch("/v1/systemone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        const wallMs = (performance.now() - t0).toFixed(1);
+        rawJson.textContent = JSON.stringify(data, null, 2);
+
+        if (!resp.ok || !data.ok) {
+          const badgeText = data.error || data.reason || `HTTP ${resp.status}`;
+          verdictRow.innerHTML = `
+            <span class="verdict-badge v-err">FAIL-CLOSED: ${badgeText}</span>
+            <div class="metrics"><span>roundtrip=${wallMs} ms</span></div>
+          `;
+          answersList.innerHTML = `<div class="ans-item" style="color:#fecdd3">${data.detail || data.reason || "Request rejected or abstained."}</div>`;
+        } else {
+          const latUs = data.latency_us != null ? `${Number(data.latency_us).toFixed(1)} µs` : `${wallMs} ms`;
+          verdictRow.innerHTML = `
+            <span class="verdict-badge v-ok">OK &middot; model=${data.model} &middot; tier=${data.tier_used || "FULL"}</span>
+            <div class="metrics">
+              <span>engine=${latUs}</span>
+              <span>roundtrip=${wallMs} ms</span>
+            </div>
+          `;
+          renderAnswers(data.answers || {});
+        }
+      } catch (err) {
+        verdictRow.innerHTML = `<span class="verdict-badge v-err">NETWORK ERROR</span>`;
+        rawJson.textContent = String(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Evaluate on QNX 8.0 →";
+      }
+    }
+
+    function renderAnswers(answers) {
+      const list = document.getElementById("answers-list");
+      list.innerHTML = "";
+      for (const [qid, a] of Object.entries(answers)) {
+        const card = document.createElement("div");
+        card.className = "ans-item";
+        const summary = a.type === "noul"
+          ? `noul=${a.noul} (conf=${(a.confidence * 100).toFixed(1)}%)`
+          : a.type === "score"
+            ? `expected_score=${Number(a.expected_score).toFixed(2)}`
+            : `choice=${a.choice} (${(a.confidence * 100).toFixed(1)}%)`;
+
+        let bars = "";
+        for (const [label, prob] of Object.entries(a.probabilities || {})) {
+          const pct = Math.max(0, Math.min(100, prob * 100));
+          const cls = label === "true" && prob >= 0.5 ? "danger" : (label === "false" && prob >= 0.5 ? "safe" : "");
+          bars += `
+            <div class="prob-row">
+              <span>${label}</span>
+              <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div>
+              <span style="text-align:right">${pct.toFixed(1)}%</span>
+            </div>
+          `;
+        }
+        card.innerHTML = `
+          <div class="ans-head">
+            <span class="ans-qid">${qid} [${a.type}]</span>
+            <span class="ans-choice">${summary}</span>
+          </div>
+          ${bars}
+        `;
+        list.appendChild(card);
+      }
+    }
+
+    refreshModels();
+  </script>
+</body>
+</html>

@@ -1,18 +1,25 @@
-# qnx-decision-inference
+# QNX Decision Inference Engine (`qnx-decision-inference`)
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Target: QNX 8.0](https://img.shields.io/badge/Target-QNX%20Neutrino%208.0-green.svg)](#prerequisites)
+[![Target: QNX OS 8.0](https://img.shields.io/badge/Target-QNX%20OS%208.0-green.svg)](#quick-start)
 
-**Adapter-based universal decision model inference engine for QNX Neutrino 8.0 — supporting `/v1/systemone`, `/v1/decisions`, QNX IPC + zero-copy shared memory, micro-batching, and real-time admission control.**
+**Adapter-based universal decision model inference engine for QNX OS 8.0 — supporting `/v1/systemone`, `/v1/decisions`, QNX IPC + zero-copy shared memory, micro-batching, and real-time admission control.**
 
-> **Trademark Notice:** `"QNX"` is a descriptive term only. This project is not affiliated with, sponsored by, or endorsed by BlackBerry Limited or QNX Software Systems.  
-> **Timing Caveat:** All timing figures are QEMU/software-emulation results only. No hardware benchmarks are claimed. Results on real QNX hardware will differ.
+> **Timing Caveat:** All timing figures are **Grade C — QEMU Emulated** (software-emulation results only). No hardware benchmarks are claimed; results on real QNX hardware will differ.
 
 ---
 
-## What Is a Decision Model?
+## What Is `qnx-decision-inference`?
 
-Unlike generative LLMs that emit variable-length text tokens step by step, a **typed decision model** evaluates a structured query (`[state, question(s), options]`) in a **single forward pass** and outputs calibrated probabilities over fixed choices (`ALLOW` / `DENY`, categorical choices, or ordinal expectation scores). One-pass inference gives predictable compute cost and Platt/temperature-calibrated probabilities — ideal for latency-bounded edge actuation gates.
+`qnx-decision-inference` brings modern **typed decision models** to **QNX OS 8.0** behind a single, plug-and-play **adapter runtime** (`detinfer` + `libladecide` + `ladecided`).
+
+Unlike generative LLMs that emit variable-length text tokens step by step, a **typed decision model** evaluates a structured query (`[state, question(s), options]`) in a **single forward pass** and outputs calibrated probabilities over fixed choices (`ALLOW` / `DENY`, categorical choices, or ordinal expectation scores). One-pass inference gives predictable compute cost and Platt/temperature-calibrated probabilities — ideal for latency-bounded edge actuation gates with zero cloud dependency.
+
+---
+
+## Deployment Topology
+
+![QNX OS 8.0 Deployment Topology](docs/assets/qnx-deployment-topology.svg)
 
 ---
 
@@ -98,7 +105,7 @@ python3 scripts/generate_risk_model.py --out models/risk_model.onnx --dim 8
 You can then validate it with `detinfer`:
 
 ```bash
-./build-qnx/detinfer/detinfer --model models/risk_model.onnx --demo
+./build-host/detinfer/detinfer --model models/risk_model.onnx --demo
 ```
 
 ### 4. Download Laya 421M Decision Bundle (Apache 2.0)
@@ -139,7 +146,9 @@ qnx-decision-inference/
 
 ---
 
-## Licence & Notice
+## Licence & Trademark Notice
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).  
 All model weights are excluded from git; Laya weights carry the upstream Apache 2.0 licence.
+
+> **Trademark Disclaimer:** `"QNX"` is a descriptive term only. This project is not affiliated with, sponsored by, or endorsed by BlackBerry Limited or QNX Software Systems.
