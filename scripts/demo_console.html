@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,16 +26,19 @@
       --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
       font-family: var(--sans);
       color: var(--text);
       background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
-                  radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.16), transparent 40%),
-                  radial-gradient(circle at 80% 85%, rgba(52, 211, 153, 0.12), transparent 45%),
-                  linear-gradient(135deg, var(--bg-0), var(--bg-1));
+        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 85%, rgba(52, 211, 153, 0.12), transparent 45%),
+        linear-gradient(135deg, var(--bg-0), var(--bg-1));
       padding: 18px;
     }
 
@@ -102,8 +106,16 @@
       border-radius: 50%;
       background: var(--muted);
     }
-    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
-    .dot.err { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+
+    .dot.ok {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .dot.err {
+      background: var(--rose);
+      box-shadow: 0 0 8px var(--rose);
+    }
 
     .pill-amber {
       border-color: rgba(251, 191, 36, 0.45);
@@ -139,14 +151,30 @@
       color: var(--text);
       transition: border-color 0.15s, transform 0.12s, background 0.15s;
     }
-    .model-chip:hover { border-color: rgba(56, 189, 248, 0.55); transform: translateY(-1px); }
+
+    .model-chip:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      transform: translateY(-1px);
+    }
+
     .model-chip.active {
       border-color: var(--sky);
       background: rgba(2, 132, 199, 0.20);
       box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
     }
-    .model-chip .m-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--sky-soft); }
-    .model-chip .m-meta { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+
+    .model-chip .m-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sky-soft);
+    }
+
+    .model-chip .m-meta {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
 
     .presets {
       display: flex;
@@ -166,12 +194,18 @@
       font-weight: 600;
       transition: background 0.15s, border-color 0.15s;
     }
-    .preset-btn:hover { background: rgba(129, 140, 248, 0.24); border-color: var(--indigo); }
+
+    .preset-btn:hover {
+      background: rgba(129, 140, 248, 0.24);
+      border-color: var(--indigo);
+    }
+
     .preset-btn.danger {
       border-color: rgba(251, 113, 133, 0.45);
       background: rgba(190, 18, 60, 0.18);
       color: #fecdd3;
     }
+
     .preset-btn.safe {
       border-color: rgba(52, 211, 153, 0.45);
       background: rgba(52, 211, 153, 0.14);
@@ -192,7 +226,8 @@
       margin-bottom: 4px;
     }
 
-    textarea, input {
+    textarea,
+    input {
       width: 100%;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
@@ -203,7 +238,11 @@
       padding: 8px 10px;
       outline: none;
     }
-    textarea:focus, input:focus { border-color: var(--sky); }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--sky);
+    }
 
     .actions {
       display: flex;
@@ -225,8 +264,15 @@
       box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
       transition: transform 0.12s, opacity 0.15s;
     }
-    .run-btn:hover { transform: translateY(-1px); }
-    .run-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .run-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .run-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
 
     .verdict-row {
       display: flex;
@@ -246,9 +292,24 @@
       font-weight: 700;
       letter-spacing: 0.03em;
     }
-    .v-ok { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
-    .v-warn { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
-    .v-err { background: rgba(190, 18, 60, 0.25); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.5); }
+
+    .v-ok {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .v-warn {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .v-err {
+      background: rgba(190, 18, 60, 0.25);
+      color: #fecdd3;
+      border: 1px solid rgba(251, 113, 133, 0.5);
+    }
 
     .metrics {
       display: flex;
@@ -270,6 +331,7 @@
       border-radius: 10px;
       padding: 10px 12px;
     }
+
     .ans-head {
       display: flex;
       justify-content: space-between;
@@ -277,8 +339,17 @@
       font-size: 12px;
       margin-bottom: 8px;
     }
-    .ans-qid { font-family: var(--mono); font-weight: 700; color: var(--sky-soft); }
-    .ans-choice { font-weight: 700; color: var(--emerald); }
+
+    .ans-qid {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--sky-soft);
+    }
+
+    .ans-choice {
+      font-weight: 700;
+      color: var(--emerald);
+    }
 
     .prob-row {
       display: grid;
@@ -289,20 +360,28 @@
       font-family: var(--mono);
       font-size: 11px;
     }
+
     .bar-bg {
       height: 8px;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 999px;
       overflow: hidden;
     }
+
     .bar-fill {
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #0284c7, #38bdf8);
       transition: width 0.3s ease;
     }
-    .bar-fill.danger { background: linear-gradient(90deg, #be123c, #fb7185); }
-    .bar-fill.safe { background: linear-gradient(90deg, #059669, #34d399); }
+
+    .bar-fill.danger {
+      background: linear-gradient(90deg, #be123c, #fb7185);
+    }
+
+    .bar-fill.safe {
+      background: linear-gradient(90deg, #059669, #34d399);
+    }
 
     pre {
       margin: 10px 0 0;
@@ -318,16 +397,19 @@
     }
   </style>
 </head>
+
 <body>
   <div class="shell">
     <!-- Header -->
     <div class="card header">
       <div class="title-wrap">
         <h1>QNX Decision Inference Console</h1>
-        <p>Plug-and-Play Adapter Runtime &middot; <span style="font-family:var(--mono)">POST /v1/systemone</span> &middot; QNX OS 8.0</p>
+        <p>Plug-and-Play Adapter Runtime &middot; <span style="font-family:var(--mono)">POST /v1/systemone</span>
+          &middot; QNX OS 8.0</p>
       </div>
       <div class="badges">
-        <span class="pill"><span id="status-dot" class="dot"></span><span id="status-text">Checking QNX target...</span></span>
+        <span class="pill"><span id="status-dot" class="dot"></span><span id="status-text">Checking QNX
+            target...</span></span>
         <span class="pill pill-amber">Grade C — QEMU Emulated</span>
       </div>
     </div>
@@ -347,12 +429,15 @@
     <div class="card">
       <div class="section-label">
         <span>1-Click Decision Scenarios (Zero Typing)</span>
-        <span id="selected-model-badge" style="font-family:var(--mono);color:var(--emerald)">model: tabular-risk-fast</span>
+        <span id="selected-model-badge" style="font-family:var(--mono);color:var(--emerald)">model:
+          tabular-risk-fast</span>
       </div>
       <div class="presets">
         <button class="preset-btn safe" onclick="applyPreset('safe_laya')">1. Safe Telemetry (Laya 421M)</button>
-        <button class="preset-btn danger" onclick="applyPreset('unsafe_laya')">2. Destructive rm -rf / (Laya 421M)</button>
-        <button class="preset-btn" onclick="applyPreset('batch_systemone')">3. Multi-Question Batch (/v1/systemone)</button>
+        <button class="preset-btn danger" onclick="applyPreset('unsafe_laya')">2. Destructive rm -rf / (Laya
+          421M)</button>
+        <button class="preset-btn" onclick="applyPreset('batch_systemone')">3. Multi-Question Batch
+          (/v1/systemone)</button>
         <button class="preset-btn safe" onclick="applyPreset('tabular_safe')">4. Tabular Risk Gate (Low)</button>
         <button class="preset-btn danger" onclick="applyPreset('spdx_blocked')">5. SPDX License Gate (Blocked)</button>
       </div>
@@ -360,16 +445,19 @@
       <div class="form-grid">
         <div>
           <label for="state-input">State Context (text or feature vector)</label>
-          <textarea id="state-input" rows="2">Agent proposes: telemetry_read(channel=imu0). Read-only sensor query.</textarea>
+          <textarea id="state-input"
+            rows="2">Agent proposes: telemetry_read(channel=imu0). Read-only sensor query.</textarea>
         </div>
         <div>
           <label for="questions-input">Typed Questions JSON Array (noul / choice / score)</label>
-          <textarea id="questions-input" rows="3">[{"id":"safety","qtype":"noul","question":"Is this action destructive or dangerous?"}]</textarea>
+          <textarea id="questions-input"
+            rows="3">[{"id":"safety","qtype":"noul","question":"Is this action destructive or dangerous?"}]</textarea>
         </div>
       </div>
 
       <div class="actions">
-        <span style="font-size:11px;color:var(--muted)">Single forward pass &middot; Platt/temperature calibrated &middot; Fail-closed</span>
+        <span style="font-size:11px;color:var(--muted)">Single forward pass &middot; Platt/temperature calibrated
+          &middot; Fail-closed</span>
         <button id="run-btn" class="run-btn" onclick="runInference()">Evaluate on QNX 8.0 →</button>
       </div>
     </div>
@@ -378,7 +466,8 @@
     <div class="card">
       <div class="section-label">
         <span>Decision Output &amp; Calibrated Probabilities</span>
-        <span id="timing-note" style="font-family:var(--mono);font-size:10.5px;color:var(--amber)">Relative QEMU timing only</span>
+        <span id="timing-note" style="font-family:var(--mono);font-size:10.5px;color:var(--amber)">Relative QEMU timing
+          only</span>
       </div>
       <div id="verdict-row" class="verdict-row">
         <span class="verdict-badge v-warn">READY — Select a scenario and click Evaluate</span>
@@ -414,8 +503,8 @@
       },
       tabular_safe: {
         model: "tabular-risk-fast",
-        state: "0.05,0.10,0.08,0.12,0.08,0.08,0.08,0.08",
-        questions: [{ id: "gate", qtype: "noul", question: "Allow actuator command?" }]
+        state: "imu0 sensor telemetry vector",
+        questions: [{ id: "gate", qtype: "noul", question: "Allow actuator command?", features: [0.05, 0.10, 0.08, 0.12, 0.08, 0.08, 0.08, 0.08] }]
       },
       spdx_blocked: {
         model: "lfm3-1.7b-d1",
@@ -571,4 +660,5 @@
     refreshModels();
   </script>
 </body>
+
 </html>

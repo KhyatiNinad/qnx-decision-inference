@@ -140,6 +140,13 @@ public:
             in_w.reset();
             out_r.reset();
             out_w.reset();
+            if (std::getenv("ORT_WORKER_VERBOSE") == nullptr) {
+                const int devnull = ::open("/dev/null", O_WRONLY);
+                if (devnull >= 0) {
+                    (void)::dup2(devnull, STDERR_FILENO);
+                    ::close(devnull);
+                }
+            }
 
             const char* env_worker = std::getenv("ORT_C_WORKER_PATH");
             const char* shm_arg = use_shm_ ? shm_.name().c_str() : nullptr;
@@ -169,7 +176,7 @@ public:
         from_fd_ = out_r.release();
 
         std::string line;
-        if (!read_line_timeout(line, 10000) || line.rfind("READY", 0) != 0) {
+        if (!read_line_timeout(line, 60000) || line.rfind("READY", 0) != 0) {
             close_unlocked();
             return false;
         }

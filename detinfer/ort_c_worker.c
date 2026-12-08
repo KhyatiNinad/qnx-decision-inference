@@ -720,9 +720,25 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    int saved_stderr = -1;
+    if (getenv("ORT_WORKER_VERBOSE") == NULL) {
+        const int devnull = open("/dev/null", O_WRONLY);
+        if (devnull >= 0) {
+            saved_stderr = dup(STDERR_FILENO);
+            if (saved_stderr >= 0) {
+                (void)dup2(devnull, STDERR_FILENO);
+            }
+            close(devnull);
+        }
+    }
+
     const OrtApiBase* api_base = OrtGetApiBase();
     const OrtApi* api = api_base ? api_base->GetApi(ORT_API_VERSION) : NULL;
-    if (!api) { fprintf(stderr, "ERR OrtGetApiBase failed\n"); return 1; }
+    if (!api) {
+        if (saved_stderr >= 0) { (void)dup2(saved_stderr, STDERR_FILENO); close(saved_stderr); saved_stderr = -1; }
+        fprintf(stderr, "ERR OrtGetApiBase failed\n");
+        return 1;
+    }
 
     int rc = 1;
     OrtEnv* env = NULL;
@@ -734,21 +750,46 @@ int main(int argc, char* argv[]) {
     char* dyn_out_name = NULL;
 
     OrtStatus* st = api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "ort_c_worker", &env);
-    if (st) { fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st)); api->ReleaseStatus(st); goto cleanup; }
+    if (st) {
+        if (saved_stderr >= 0) { (void)dup2(saved_stderr, STDERR_FILENO); close(saved_stderr); saved_stderr = -1; }
+        fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st));
+        api->ReleaseStatus(st);
+        goto cleanup;
+    }
 
     st = api->CreateSessionOptions(&opts);
-    if (st) { fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st)); api->ReleaseStatus(st); goto cleanup; }
+    if (st) {
+        if (saved_stderr >= 0) { (void)dup2(saved_stderr, STDERR_FILENO); close(saved_stderr); saved_stderr = -1; }
+        fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st));
+        api->ReleaseStatus(st);
+        goto cleanup;
+    }
 
     st = api->SetIntraOpNumThreads(opts, 1);
-    if (st) { fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st)); api->ReleaseStatus(st); goto cleanup; }
+    if (st) {
+        if (saved_stderr >= 0) { (void)dup2(saved_stderr, STDERR_FILENO); close(saved_stderr); saved_stderr = -1; }
+        fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st));
+        api->ReleaseStatus(st);
+        goto cleanup;
+    }
 
     st = api->SetSessionExecutionMode(opts, ORT_SEQUENTIAL);
-    if (st) { fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st)); api->ReleaseStatus(st); goto cleanup; }
+    if (st) {
+        if (saved_stderr >= 0) { (void)dup2(saved_stderr, STDERR_FILENO); close(saved_stderr); saved_stderr = -1; }
+        fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st));
+        api->ReleaseStatus(st);
+        goto cleanup;
+    }
 
     st = api->AddSessionConfigEntry(opts, "session.intra_op.allow_spinning", "0");
     if (st) { api->ReleaseStatus(st); }
 
     st = api->CreateSession(env, model_path, opts, &sess);
+    if (saved_stderr >= 0) {
+        (void)dup2(saved_stderr, STDERR_FILENO);
+        close(saved_stderr);
+        saved_stderr = -1;
+    }
     if (st) { fprintf(stderr, "ERR %s\n", api->GetErrorMessage(st)); api->ReleaseStatus(st); goto cleanup; }
 
     st = api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &mem);

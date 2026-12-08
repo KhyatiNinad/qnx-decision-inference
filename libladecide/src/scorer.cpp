@@ -196,6 +196,13 @@ struct Scorer::OrtImpl {
             in_w.reset();
             out_r.reset();
             out_w.reset();
+            if (std::getenv("ORT_WORKER_VERBOSE") == nullptr) {
+                const int devnull = ::open("/dev/null", O_WRONLY);
+                if (devnull >= 0) {
+                    (void)::dup2(devnull, STDERR_FILENO);
+                    ::close(devnull);
+                }
+            }
 
 #ifdef LADECIDE_HAS_BIN_PROTO
             const char* env_worker = std::getenv("ORT_C_WORKER_PATH");
@@ -227,7 +234,7 @@ struct Scorer::OrtImpl {
         from_fd = out_r.release();
 
         std::string ready_line;
-        if (!read_line_timeout(ready_line, 10000) || ready_line.rfind("READY", 0) != 0) {
+        if (!read_line_timeout(ready_line, 60000) || ready_line.rfind("READY", 0) != 0) {
             stop_unlocked();
             return false;
         }

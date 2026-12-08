@@ -29,6 +29,7 @@
 #include <utility>
 
 #if defined(__unix__) || defined(__QNXNTO__)
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <sys/wait.h>
@@ -353,6 +354,13 @@ struct LayaEngine::Impl {
             (void)::dup2(in_fds[0], STDIN_FILENO);
             (void)::dup2(out_fds[1], STDOUT_FILENO);
             ::close(in_fds[0]); ::close(in_fds[1]); ::close(out_fds[0]); ::close(out_fds[1]);
+            if (std::getenv("ORT_WORKER_VERBOSE") == nullptr) {
+                const int devnull = ::open("/dev/null", O_WRONLY);
+                if (devnull >= 0) {
+                    (void)::dup2(devnull, STDERR_FILENO);
+                    ::close(devnull);
+                }
+            }
             const char* env_worker = std::getenv("ORT_C_WORKER_PATH");
             if (env_worker && *env_worker) {
                 ::execl(env_worker, "ort_c_worker", "--laya", "--binary", model_path.c_str(), nullptr);
@@ -369,7 +377,7 @@ struct LayaEngine::Impl {
         to_fd = in_fds[1];
         from_fd = out_fds[0];
         std::string ready;
-        if (!read_line_timeout(ready, 60000) || ready.rfind("READY", 0) != 0) {
+        if (!read_line_timeout(ready, 180000) || ready.rfind("READY", 0) != 0) {
             std::fprintf(stderr, "[laya_engine] worker startup failed: err=%s line=%s\n",
                          last_err.c_str(), ready.c_str());
             stop_unlocked();
@@ -407,7 +415,7 @@ struct LayaEngine::Impl {
                 continue;
             }
             OrtBinRespHdr resp{};
-            if (!read_exact_timeout(reinterpret_cast<char*>(&resp), sizeof(resp), 30000)) {
+            if (!read_exact_timeout(reinterpret_cast<char*>(&resp), sizeof(resp), 60000)) {
                 active = false;
                 continue;
             }

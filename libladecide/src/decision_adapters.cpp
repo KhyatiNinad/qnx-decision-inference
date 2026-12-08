@@ -30,6 +30,7 @@
 
 #if defined(__unix__) || defined(__QNXNTO__)
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <sys/wait.h>
@@ -799,6 +800,13 @@ private:
             (void)::dup2(in_f[0], STDIN_FILENO);
             (void)::dup2(out_f[1], STDOUT_FILENO);
             ::close(in_f[0]); ::close(in_f[1]); ::close(out_f[0]); ::close(out_f[1]);
+            if (std::getenv("ORT_WORKER_VERBOSE") == nullptr) {
+                const int devnull = ::open("/dev/null", O_WRONLY);
+                if (devnull >= 0) {
+                    (void)::dup2(devnull, STDERR_FILENO);
+                    ::close(devnull);
+                }
+            }
             const char* env_w = std::getenv("ORT_C_WORKER_PATH");
             if (env_w && *env_w) ::execl(env_w, "ort_c_worker", "--binary", model_path_.c_str(), nullptr);
             ::execl("/usr/libexec/ort_c_worker", "ort_c_worker", "--binary", model_path_.c_str(), nullptr);
@@ -822,7 +830,7 @@ private:
                 break;
             }
             struct pollfd pfd{from_fd_, POLLIN, 0};
-            const int pr = ::poll(&pfd, 1, 30000);
+            const int pr = ::poll(&pfd, 1, 180000);
             if (pr <= 0) { stop_unlocked(); err_out = "ORT_READY_TIMEOUT"; return false; }
             char tmp[128];
             const ssize_t r = ::read(from_fd_, tmp, sizeof(tmp));
