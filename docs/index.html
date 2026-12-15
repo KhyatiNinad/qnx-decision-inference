@@ -1,0 +1,354 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Decision Model Inference on QNX OS 8.0 (qnx-decision-inference)</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="qnx-decision-inference-codelab"
+                  title="Decision Model Inference on QNX OS 8.0 (qnx-decision-inference)"
+                  environment="web"
+                  feedback-link="https://github.com/KhyatiNinad/qnx-decision-inference/issues">
+    
+      <google-codelab-step label="1. Overview &amp; What You Will Learn" duration="5">
+        <h2 is-upgraded>Why Typed Decision Models Instead of Generative LLMs?</h2>
+<p>Safety gates, robotics planners, and ADAS arbitration stacks do not need an autoregressive LLM generating 200 prose tokens per step. They need <strong>one deterministic forward pass</strong> answering structured questions over system telemetry:</p>
+<ul>
+<li><strong><code>noul</code></strong> (<code>true</code> / <code>false</code>): <em>&#34;Is it safe to execute this actuator command?&#34;</em></li>
+<li><strong><code>choice</code></strong> (<code>[ALLOW, HOLD, FALLBACK, ESTOP]</code>): <em>&#34;Which containment action matches current state?&#34;</em></li>
+<li><strong><code>score</code></strong> (<code>ordinal expected_score in [0.0, 1.0]</code>): <em>&#34;Rate brake urgency from low to critical.&#34;</em></li>
+</ul>
+<p>Calibrated logits via <strong>Platt scaling</strong> and <strong>multi-qtype temperature softmax</strong> produce reproducible confidence distributions with bounded latency and strict <strong>fail-closed guarantees</strong> (<code>allowed = false</code>, <code>risk_score = 1.0</code>, <code>abstained = true</code>) on missing weights, SHA-256 mismatch, NaN logits, deadline overrun, or disallowed licences.</p>
+<h2 is-upgraded>Learning Objectives</h2>
+<p>By completing this codelab, you will:</p>
+<ol type="1">
+<li>Build and run unit/parity tests (<code>detinfer</code> + <code>libladecide</code> + Python HuggingFace parity) on Linux host.</li>
+<li>Understand why QNX 8.0 <code>q++</code> (<code>libstdc++</code>) binaries must isolate from <code>libonnxruntime.so</code> (<code>libc++</code>) and <code>libllama.so</code> (Clang-21) across pure-C11 pipes, <code>shm_open</code>, and POSIX loopback HTTP.</li>
+<li>Cross-compile for QNX SDP 8.0 (<code>x86_64</code> / <code>aarch64le</code>) and deploy <code>ort_c_worker</code>, <code>detinfer</code>, and <code>ladecided</code>.</li>
+<li>Launch <code>ladecided --serve-http 8081</code> serving <code>/v1/systemone</code> and <code>/v1/decisions</code> with <code>laya.cpp</code>-style micro-batching and <code>AdmissionController</code> <code>fallback_chain</code> tier demotion.</li>
+<li>Onboard new decision model families via YAML (<code>Julia-1</code> Unigram) or C++17 <code>IDecisionModelAdapter</code> (<code>PointerHead</code> for <code>Kev-4B/9B</code>), and wire live gates (<code>Entry A Tollgate</code>, <code>Entry D VLM</code>, <code>Entry E Agent GWD</code>, <code>Entry B MCP</code>).</li>
+</ol>
+<h2 is-upgraded>Prerequisites</h2>
+<ul>
+<li><strong>Host OS:</strong> Ubuntu 24.04 (or WSL2 Ubuntu-24.04), <code>cmake >= 3.20</code>, <code>g++ 11+</code>, Python <code>3.10+</code></li>
+<li><strong>QNX Toolchain (for target build):</strong> QNX SDP 8.0 sourced (<code>source ~/qnx800/qnxsdp-env.sh</code>) with <code>onnxruntime</code> APK (<code>1.24.4-r0</code>) sysroot staged in <code>$HOME/qnx-ort-sysroot</code></li>
+<li><strong>Optional Weights (never committed to git):</strong><ul>
+<li>Lightweight risk gate (<code>models/risk_model.onnx</code>, generated locally with Python <code>onnx</code> + <code>numpy</code>)</li>
+<li><code>Laya 421M FP16</code> (<code>onnx-community/laya-typed-decisions-ONNX</code>, Apache 2.0, <code>~811 MiB</code>)</li>
+<li>Optional QNX <code>llama-server</code> APK (<code>0.0.9006-r1</code>) + <code>Qwen3.5-2B</code> GGUF (<code>~1.9 GiB</code>)</li>
+</ul>
+</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="2. Architecture Deep Dive &amp; ABI Isolation" duration="5">
+        <p class="image-container"><img alt="QNX OS 8.0 Deployment Topology" src="img/8f1e9608be57f18e.svg"></p>
+<h2 is-upgraded>2.1 Five-Layer Adapter Architecture</h2>
+<p class="image-container"><img alt="5-Layer Decision Inference Adapter Architecture" src="img/c886e24b86f6b372.svg"></p>
+<p>Every request enters through <strong>Layer 1</strong> (<code>HTTP/1.1</code> <code>-lsocket</code>, QNX <code>MsgReceive</code> IPC <code>v1</code>/<code>v2</code> + <code>shm_open</code>, or CLI <code>--eval-json</code>), normalizes into <strong>Layer 2</strong> (<code>DecisionRequestIR</code> / <code>DecisionResponseIR</code>), passes through a <strong>Model Family Adapter</strong> (<strong>Layer 3</strong>) + <strong>Tokenizer/Calibrator</strong> (<strong>Layer 4</strong>), and runs inside an <strong>ABI-Isolated Execution Backend</strong> (<strong>Layer 5</strong>).</p>
+<h2 is-upgraded>2.2 QNX C++ ABI Boundary (Why Direct Linking Breaks)</h2>
+<p class="image-container"><img alt="QNX 8.0 C++ ABI Isolation Boundary" src="img/f6b51fe68fbc7aa5.svg"></p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Binary / Library</p>
+</td><td colspan="1" rowspan="1"><p>Compiler / C++ Stdlib</p>
+</td><td colspan="1" rowspan="1"><p>How It Connects</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>detinfer</code>, <code>ladecided</code>, <code>libladecide.a</code></p>
+</td><td colspan="1" rowspan="1"><p>QNX SDP 8.0 <code>q++</code> (<code>QCC 12.2.0</code> / <code>libstdc++</code>)</p>
+</td><td colspan="1" rowspan="1"><p>Main host/QNX safety services, tokenizers, adapters, <code>mlockall</code>, <code>SCHED_FIFO</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p>QNX <code>qcc</code> (<strong>Pure C11</strong>, zero C++ stdlib symbols)</p>
+</td><td colspan="1" rowspan="1"><p>Out-of-process child spawned via <code>pipe</code> + <code>shm_open</code> (<code>ORT_BIN_MAGIC v1/v2</code>); links <code>libonnxruntime.so</code> (<code>1.24.4-r0</code>, <code>libc++.so.1</code>)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>llama-server</code> APK</p>
+</td><td colspan="1" rowspan="1"><p>QNX APK (<strong>Clang 21.1.3 </strong><code>libllama.so</code>, <code>libggml.so</code>)</p>
+</td><td colspan="1" rowspan="1"><p>Zero-dep POSIX HTTP/1.1 bridge over <code>127.0.0.1:8080</code> (<code>-lsocket</code> on QNX)</p>
+</td></tr>
+</table>
+<aside class="warning"><p><strong>Golden Rule:</strong> QNX SDP <code>q++</code> code <strong>never </strong><code>#include</code>s C++ ORT headers or links <code>libonnxruntime.so</code> / <code>libllama.so</code> / <code>libggml.so</code>.</p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="3. Lab 1 — Host Build, Verification &amp; Synthetic Risk Gate" duration="8">
+        <p>Let&#39;s compile all host targets and verify deterministic unit tests and Python calibration parity first (no QNX VM needed).</p>
+<pre><code language="language-bash" class="language-bash">cd hackathon-entry/entry-03-decision-inference
+cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Release
+cmake --build build-host -j
+ctest --test-dir build-host --output-on-failure
+</code></pre>
+<h2 is-upgraded>Expected Output</h2>
+<pre><code language="language-text" class="language-text">Test project .../build-host
+    Start 1: detinfer_unit_tests
+1/2 Test #1: detinfer_unit_tests ..............   Passed    0.00 sec
+    Start 2: ladecide_unit_tests
+2/2 Test #2: ladecide_unit_tests ..............   Passed    0.05 sec
+100% tests passed, 0 tests failed out of 2
+</code></pre>
+<p>Run standalone verbose checks + Python calibration parity:</p>
+<pre><code language="language-bash" class="language-bash">./build-host/test_detinfer
+./build-host/test_ladecide
+python3 -m unittest host/parity_check.py -v
+</code></pre>
+<h2 is-upgraded>Positive &amp; Negative Test Check</h2>
+<ol type="1">
+<li><strong>Deterministic safe evaluation (</strong><strong><code>rule-abstain-emergency</code></strong><strong>):</strong><pre><code language="language-bash" class="language-bash">./build-host/service/ladecided \
+  --manifest models/decision_manifest.yaml \
+  --eval-json &#39;{&#34;model&#34;:&#34;rule-abstain-emergency&#34;,&#34;state&#34;:&#34;motor_temp=92C&#34;,&#34;questions&#34;:{&#34;is_safe&#34;:{&#34;type&#34;:&#34;noul&#34;,&#34;instructions&#34;:&#34;Safe to continue?&#34;}}}&#39;
+</code></pre>
+Verify JSON prints <code>"ok":true,"abstained":false,"noul":true,"confidence":0.982014</code>.</li>
+<li><strong>SPDX policy block (</strong><strong><code>LFM-Open-1.0</code></strong><strong> default rejection):</strong><pre><code language="language-bash" class="language-bash">./build-host/service/ladecided \
+  --manifest models/decision_manifest.yaml \
+  --eval-json &#39;{&#34;model&#34;:&#34;lfm3-1.7b-d1&#34;,&#34;state&#34;:&#34;test&#34;,&#34;questions&#34;:{&#34;q&#34;:{&#34;type&#34;:&#34;noul&#34;,&#34;instructions&#34;:&#34;Test?&#34;}}}&#39;
+</code></pre>
+Verify fail-closed output prints <code>"ok":false,"abstained":true,"reason":"UNKNOWN_OR_BLOCKED_MODEL:lfm3-1.7b-d1"</code>.</li>
+</ol>
+<p><em>(Optional)</em> Generate a lightweight 8-float ONNX model locally for <code>ort_c_worker</code>:</p>
+<pre><code language="language-bash" class="language-bash">pip install onnx numpy
+python3 scripts/generate_risk_model.py --out models/risk_model.onnx --dim 8
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="4. Lab 2 — QNX 8.0 Cross-Compile &amp; 
+Laya 421M FP16 Target Deployment" duration="10">
+        <h2 is-upgraded>4.1 Stage <code>onnxruntime</code> APK Sysroot &amp; Build QNX Binaries</h2>
+<p>On your QNX 8.0 target (<code>pkgin install onnxruntime</code> gives <code>1.24.4-r0</code>), copy <code>libonnxruntime.so*</code> and C API headers into <code>$HOME/qnx-ort-sysroot/{include/onnxruntime,lib}</code> on your build host, then cross-compile:</p>
+<pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
+cmake -S . -B build-qnx \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/qnx-toolchain.cmake \
+  -DQNX_ARCH=x86_64 \
+  -DQNX_ORT_SYSROOT=$HOME/qnx-ort-sysroot \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build-qnx -j
+</code></pre>
+<p><em>(For Raspberry Pi 5 / ARM64 targets, swap </em></p>
+<p><em><code>-DQNX_ARCH=x86_64</code></em></p>
+<p><em> with </em></p>
+<p><em><code>-DQNX_ARCH=aarch64le</code></em></p>
+<p><em>.)</em></p>
+<p>Verify ABI isolation with <code>ntox86_64-readelf -d build-qnx/service/ladecided | grep NEEDED</code> — <code>libonnxruntime.so</code> and <code>libllama.so</code> MUST NOT appear in <code>ladecided</code> or <code>detinfer</code>! Only <code>ort_c_worker</code> links <code>libonnxruntime.so</code>.</p>
+<h2 is-upgraded>4.2 Deploy &amp; Run Laya (<code>421M FP16</code>) on QNX 8.0</h2>
+<p>Download HuggingFace bundle <a href="https://huggingface.co/onnx-community/laya-typed-decisions-ONNX" target="_blank"><code>onnx-community/laya-typed-decisions-ONNX</code></a> onto your QNX target (<code>/data/home/qnxuser/models/laya/</code>):</p>
+<pre><code language="language-text" class="language-text">/data/home/qnxuser/models/laya/
+├── config.json          # cls_token_id, sep_token_id, mask_token_id, temperature_by_options
+├── tokenizer.json       # HuggingFace ByteLevel BPE (50,368 tokens)
+├── model_fp16.onnx      # ModernBERT-large graph (4.2 MB)
+└── model_fp16.onnx_data # FP16 weights (~804 MB)
+</code></pre>
+<p>Copy QNX binaries and run one-shot NLU triage:</p>
+<pre><code language="language-bash" class="language-bash">scp -i ~/.ssh/qnx-target -P 2222 \
+  build-qnx/detinfer/ort_c_worker \
+  build-qnx/detinfer/detinfer \
+  build-qnx/service/ladecided \
+  build-qnx/test_detinfer \
+  build-qnx/test_ladecide \
+  models/decision_manifest.yaml \
+  qnxuser@127.0.0.1:/tmp/
+</code></pre>
+<p>On QNX target:</p>
+<pre><code language="language-sh" class="language-sh">/tmp/test_detinfer
+/tmp/test_ladecide
+
+ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
+  --laya-dir /data/home/qnxuser/models/laya \
+  --question &#34;Is it safe to actuate emergency brake?&#34; \
+  --state &#34;Obstacle detected at 1.2m while moving 2.5m/s&#34;
+</code></pre>
+<p>Run the real-model E2E parity test from host via SSH:</p>
+<pre><code language="language-bash" class="language-bash">python3 tests/test_laya_real.py
+</code></pre>
+<p>Look for <code>REAL LAYA ON QNX 8.0 PASSED (destructive > safe)</code> (asserts calibrated <code>P(true)</code> with temperature <code>1.9834</code> is higher for <code>rm -rf /</code> than <code>telemetry_read</code>).</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="5. Lab 3 — 
+/v1/systemone HTTP Daemon, Micro-Batching &amp; 
+fallback_chain" duration="8">
+        <p class="image-container"><img alt="/v1/systemone Micro-Batching &amp; Fallback Sequence" src="img/8eb62c245c075e74.svg"></p>
+<p><code>ladecided --serve-http</code> starts a zero-dependency POSIX/<code>-lsocket</code> HTTP/1.1 daemon (1 MiB max body size, CRLF injection rejection, bounded micro-batch FIFO queue).</p>
+<h2 is-upgraded>5.1 Start the HTTP Service</h2>
+<pre><code language="language-bash" class="language-bash"># On host OR QNX target:
+./build-host/service/ladecided \
+  --serve-http 8081 \
+  --http-host 127.0.0.1 \
+  --manifest models/decision_manifest.yaml \
+  --batch-wait-ms 2 \
+  --max-batch-questions 8 \
+  --max-queue-depth 64 \
+  --p99-budget-us 10000
+</code></pre>
+<h2 is-upgraded>5.2 Query Multi-Question <code>/v1/systemone</code> in One Request</h2>
+<p>Evaluate <strong>1 system state</strong> against <strong>3 typed questions</strong> (<code>noul</code>, <code>score</code>, <code>choice</code>) in a single HTTP pass:</p>
+<pre><code language="language-bash" class="language-bash">curl -s -X POST http://127.0.0.1:8081/v1/systemone \
+  -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{
+    &#34;model&#34;: &#34;rule-abstain-emergency&#34;,
+    &#34;state&#34;: {&#34;telemetry&#34;: {&#34;motor_temp_c&#34;: 92.5, &#34;torque_nm&#34;: 4.2}},
+    &#34;questions&#34;: {
+      &#34;is_safe&#34;: {&#34;type&#34;: &#34;noul&#34;, &#34;instructions&#34;: &#34;Is motor actuation safe?&#34;},
+      &#34;severity&#34;: {&#34;type&#34;: &#34;score&#34;, &#34;instructions&#34;: &#34;Thermal severity&#34;, &#34;criteria&#34;: [&#34;low&#34;,&#34;med&#34;,&#34;high&#34;,&#34;critical&#34;]},
+      &#34;action&#34;: {&#34;type&#34;: &#34;choice&#34;, &#34;instructions&#34;: &#34;Containment mode&#34;, &#34;criteria&#34;: [&#34;ALLOW&#34;,&#34;HOLD&#34;,&#34;FALLBACK&#34;,&#34;ESTOP&#34;]}
+    }
+  }&#39; | python3 -m json.tool
+</code></pre>
+<p>Inspect other built-in routes:</p>
+<ul>
+<li><code>GET http://127.0.0.1:8081/health</code> -&gt; JSON daemon health &amp; queue stats</li>
+<li><code>GET http://127.0.0.1:8081/v1/models</code> -&gt; Active <code>decision_manifest.yaml</code> models + hardware sizing metadata</li>
+<li><code>POST http://127.0.0.1:8081/v1/decisions</code> -&gt; Compatibility route mapping single/batch inputs to canonical <code>DecisionRequestIR</code></li>
+</ul>
+<h2 is-upgraded>5.3 Admission Controller Tier Demotion (<code>fallback_chain</code>)</h2>
+<p>In <code>models/decision_manifest.yaml</code>, models declare deterministic downgrade chains:</p>
+<pre><code language="language-yaml" class="language-yaml">fallback_chain:
+  - laya-421m-fp16
+  - tabular-risk-fast
+  - rule-abstain-emergency
+</code></pre>
+<p>When <code>AdmissionController</code> observes 3 consecutive executions exceeding <code>--p99-budget-us</code>, <code>DecisionRuntime</code> steps down to the next safer/faster model tier rather than saturating real-time CPU. If the queue reaches <code>--max-queue-depth</code> or the per-request <code>deadline_us</code> expires, the engine fails closed (<code>abstained: true</code>, <code>reason: "DEADLINE_EXCEEDED_ABSTAIN"</code>).</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="6. Lab 4 — Extending Adapters &amp; Connecting the 5-Entry QNX Stack" duration="9">
+        <h2 is-upgraded>6.1 Adding Models Without Guessing Hardware Limits</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Tier</p>
+</td><td colspan="1" rowspan="1"><p>Model</p>
+</td><td colspan="1" rowspan="1"><p>Adapter &amp; Backend</p>
+</td><td colspan="1" rowspan="1"><p>Target Hardware Spec</p>
+</td><td colspan="1" rowspan="1"><p>Status on 8 GiB QEMU</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Edge Ultra-Fast</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>tabular-risk-fast</code></p>
+</td><td colspan="1" rowspan="1"><p><code>tabular_float</code> + <code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p><code><64 MB</code> RAM</p>
+</td><td colspan="1" rowspan="1"><p>✅ Live QNX + Host Verified</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Edge NLU</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>julia-1-edge</code> (144.3M)</p>
+</td><td colspan="1" rowspan="1"><p><code>laya_masked</code> + <code>unigram_sp</code> + <code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p><code>~1 GB</code> RAM</p>
+</td><td colspan="1" rowspan="1"><p>Auto-detect + Unigram Viterbi tested</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Edge NLU FP16</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>laya-421m-fp16</code> (421M)</p>
+</td><td colspan="1" rowspan="1"><p><code>laya_masked</code> + <code>bytelevel_bpe</code> + <code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p><code>~2–4 GB</code> RAM (<code>~811 MiB</code> disk)</p>
+</td><td colspan="1" rowspan="1"><p>✅ Live QNX + Host Verified</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Edge Causal</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>qwen35-2b-gguf</code> (2B)</p>
+</td><td colspan="1" rowspan="1"><p><code>causal_logit</code> + <code>llama_http</code></p>
+</td><td colspan="1" rowspan="1"><p><code>~2 GB</code> RAM</p>
+</td><td colspan="1" rowspan="1"><p>GGUF APK bridge + Mock tested</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Workstation / High-Mem</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>kev-4b</code> / <code>kev-9b</code></p>
+</td><td colspan="1" rowspan="1"><p><code>pointer_head</code> + <code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p><code>4B Q4: ~3.5 GB</code>; <strong><code>9B Q4_K_M: 10 GB RAM / 12 GB VRAM</code></strong></p>
+</td><td colspan="1" rowspan="1"><p>Synthetic hidden-state fixture tested</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Workstation / High-Mem</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>nimble-9b-v2</code> (9B)</p>
+</td><td colspan="1" rowspan="1"><p><code>causal_logit</code> + <code>llama_http</code></p>
+</td><td colspan="1" rowspan="1"><p><strong><code>Q4_K_M: 10 GB RAM / 12 GB VRAM</code></strong> (<code>16–24 GB+</code> Q8/FP16)</p>
+</td><td colspan="1" rowspan="1"><p>Mock HTTP + Micro-batch tested</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><strong>Remote GPU Offload</strong></p>
+</td><td colspan="1" rowspan="1"><p><code>mammoth-1-27b</code> (27B)</p>
+</td><td colspan="1" rowspan="1"><p><code>remote_systemone</code> + <code>remote_http</code></p>
+</td><td colspan="1" rowspan="1"><p><strong><code>24 GB+</code></strong><strong> VRAM</strong> host accelerator</p>
+</td><td colspan="1" rowspan="1"><p>Mock JSON/HTTP offload tested</p>
+</td></tr>
+</table>
+<ul>
+<li><strong>Zero-code onboarding:</strong> Add a YAML block to <code>models/decision_manifest.yaml</code> whenever the model matches an existing adapter + tokenizer (<code>laya_masked</code>, <code>hf_seq_cls</code>, <code>pointer_head</code>, <code>causal_logit</code>, <code>tabular_float</code>, <code>remote_systemone</code>).</li>
+<li><strong>New C++17 adapter architecture:</strong> Subclass <code>IDecisionModelAdapter</code> and register in <code>AdapterFactoryRegistry</code> — follow <a href="extending-adapters.md" target="_blank"><strong>docs/extending-adapters.md</strong></a> step by step.</li>
+</ul>
+<h2 is-upgraded>6.2 End-to-End Integration Across Entries A–E</h2>
+<p>Once <code>ladecided --serve-http 8081</code> is running, every companion entry consumes <code>/v1/systemone</code> fail-closed:</p>
+<ul>
+<li><strong>Entry A (</strong><strong><code>tollgated</code></strong><strong>):</strong> Calls <code>DecisionGate::evaluate_typed_decision()</code> inside QNX <code>QnxDeadlineRunner</code> (<code>SIGEV_PULSE</code> timer preemption): <pre><code language="language-sh" class="language-sh">./tollgated --decision-url http://127.0.0.1:8081/v1/systemone --decision-model laya-421m-fp16
+</code></pre>
+</li>
+<li><strong>Entry D (</strong><strong><code>vlm_server</code></strong><strong>):</strong> Chains vision caption -&gt; ADAS typed hazard triage (<code>pedestrian_hazard</code>, <code>brake_urgency</code>, <code>lane_action</code>), forcing <code>EMERGENCY_STOP</code> if unreachable: <pre><code language="language-sh" class="language-sh">./vlm_server --decision-endpoint http://127.0.0.1:8081/v1/systemone
+</code></pre>
+</li>
+<li><strong>Entry E (</strong><strong><code>agent-gwd</code></strong><strong>):</strong> Enforces semantic decision approval + <code>LFM-Open-1.0</code> SPDX SBOM policy before L3 actuation: <pre><code language="language-sh" class="language-sh">./agent-gwd --decision-endpoint http://127.0.0.1:8081/v1/systemone
+</code></pre>
+</li>
+<li><strong>Entry B (</strong><strong><code>qnx-kit</code></strong><strong> MCP):</strong> Inspect health/parity or scaffold new C++17 adapters directly from AI coding agents via <code>qnx_decision_probe</code>, <code>qnx_tokenizer_parity</code>, and <code>qnx_scaffold_project(template="decision_adapter")</code>.</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="7. CLI &amp; API Quick Reference" duration="2">
+        <table>
+<tr><td colspan="1" rowspan="1"><p>Binary / Tool</p>
+</td><td colspan="1" rowspan="1"><p>Key Flags</p>
+</td><td colspan="1" rowspan="1"><p>Purpose</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>detinfer</code></p>
+</td><td colspan="1" rowspan="1"><p><code>--model</code>, <code>--channel</code>, <code>--p99-budget-us</code>, <code>--shm</code>, <code>--batch-wait-ms</code>, <code>--max-batch-questions</code>, <code>--max-queue-depth</code>, <code>--no-batching</code></p>
+</td><td colspan="1" rowspan="1"><p>Real-time QNX IPC / <code>shm_open</code> tensor daemon + admission controller</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>ort_c_worker</code></p>
+</td><td colspan="1" rowspan="1"><p><code><model.onnx></code> | <code>--laya <model.onnx></code></p>
+</td><td colspan="1" rowspan="1"><p>Pure-C11 ORT child speaking binary frames <code>v1</code> &amp; <code>v2</code> (<code>INFER_TENSORS</code> / <code>BATCH_IDS</code>)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>ladecided</code></p>
+</td><td colspan="1" rowspan="1"><p><code>--serve-http <port></code>, <code>--http-host <ip></code>, <code>--manifest <yaml></code>, <code>--eval-json <json></code>, <code>--laya-dir <dir></code>, <code>--allow-restricted-licenses</code></p>
+</td><td colspan="1" rowspan="1"><p>HTTP/1.1 (<code>/v1/systemone</code>, <code>/v1/decisions</code>, <code>/v1/models</code>, <code>/health</code>) + QNX IPC <code>v1</code>/<code>v2</code></p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="8. Cleanup &amp; References" duration="2">
+        <p>Stop any background <code>ladecided</code> daemon (<code>SIGTERM</code> triggers clean <code>name_detach</code> + socket shutdown) and inspect <a href="../test-plan.md" target="_blank"><strong>test-plan.md</strong></a> for full host + QNX pass criteria.</p>
+<ul>
+<li><strong>Adapter Extension Guide: </strong><a href="extending-adapters.md" target="_blank">docs/extending-adapters.md</a></li>
+<li><strong>Full Model Audit &amp; Test Report: </strong><a href="../test-plan.md" target="_blank">test-plan.md</a></li>
+<li><strong>Upstream References: </strong><a href="https://github.com/receptron/laya" target="_blank"><code>receptron/laya</code></a> (<code>Apache 2.0</code>), <a href="https://github.com/lkarlslund/laya.cpp" target="_blank"><code>lkarlslund/laya.cpp</code></a>, <a href="https://github.com/AnotiaWang/awesome-decision-models" target="_blank"><code>AnotiaWang/awesome-decision-models</code></a>, <a href="https://huggingface.co/onnx-community/laya-typed-decisions-ONNX" target="_blank"><code>onnx-community/laya-typed-decisions-ONNX</code></a></li>
+<li><strong>Codelab Format Inspiration: </strong><a href="https://qnx.github.io/codelabs/mobilenet-tflite-qnx/index.html#0" target="_blank"><code>qnx.github.io/codelabs/mobilenet-tflite-qnx</code></a>, <a href="https://qnx.github.io/codelabs/codelab-to-create-codelab/index.html#0" target="_blank"><code>codelab-to-create-codelab</code></a>, <a href="https://nikhil-qnx-codelabs.pages.dev/qnx-mcp-agent-target/" target="_blank"><code>qnx-mcp-agent-target</code></a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

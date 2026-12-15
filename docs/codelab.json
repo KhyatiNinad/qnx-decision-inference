@@ -1,0 +1,29 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-15T10:56:44+05:30",
+  "id": "qnx-decision-inference-codelab",
+  "duration": 49,
+  "title": "Decision Model Inference on QNX OS 8.0 (qnx-decision-inference)",
+  "authors": "QNX Harness Adapter Team",
+  "summary": "Deploy fail-closed, adapter-based decision inference (/v1/systemone, QNX IPC + shm_open, Laya 421M, ABI-isolated ONNX Runtime \u0026 GGUF) on QNX OS 8.0",
+  "source": "codelab.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "ai\u0026ml",
+    "edgesafety"
+  ],
+  "tags": [
+    "codelab",
+    "intermediate",
+    "onnxruntime",
+    "qnx8"
+  ],
+  "feedback": "https://github.com/KhyatiNinad/qnx-decision-inference/issues",
+  "url": "qnx-decision-inference-codelab"
+}

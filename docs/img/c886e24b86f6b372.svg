@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <!-- Bright professional ambient canvas -->
+    <linearGradient id="bg-mesh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="48%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#f0fdf4"/>
+    </linearGradient>
+
+    <!-- Soft ambient color orbs behind frosted glass -->
+    <radialGradient id="orb-sky" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-mint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Frosted glass panel fill gradients -->
+    <linearGradient id="glass-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="glass-chip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.80"/>
+    </linearGradient>
+    <linearGradient id="glass-mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#d1fae5" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="glass-blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="glass-amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#fef3c7" stop-opacity="0.74"/>
+    </linearGradient>
+    <linearGradient id="glass-rose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef2f2" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#fee2e2" stop-opacity="0.76"/>
+    </linearGradient>
+
+    <!-- Crisp soft elevation shadow -->
+    <filter id="glass-shadow" x="-6%" y="-10%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="chip-shadow" x="-6%" y="-10%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas + Ambient Blobs -->
+  <rect width="960" height="540" rx="18" fill="url(#bg-mesh)"/>
+  <circle cx="140" cy="110" r="190" fill="url(#orb-sky)"/>
+  <circle cx="820" cy="130" r="210" fill="url(#orb-indigo)"/>
+  <circle cx="240" cy="390" r="200" fill="url(#orb-mint)"/>
+  <circle cx="770" cy="460" r="210" fill="url(#orb-amber)"/>
+
+  <!-- Header -->
+  <text x="480" y="38" text-anchor="middle" fill="#0f172a" font-size="20" font-weight="700" letter-spacing="-0.3">qnx-decision-inference — 5-Layer Plug-and-Play Adapter Architecture</text>
+  <text x="480" y="59" text-anchor="middle" fill="#475569" font-size="12.5" font-weight="500">Single-Pass Calibrated Decision Inference with ABI Isolation &amp; Fail-Closed Guarantees on QNX OS 8.0</text>
+
+  <!-- Layer 1 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="38" y="76" width="884" height="72" rx="12" fill="url(#glass-white)" stroke="#bae6fd" stroke-width="1.4"/>
+    <rect x="39" y="77" width="882" height="70" rx="11" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+  </g>
+  <rect x="52" y="85" width="6" height="16" rx="3" fill="#0284c7"/>
+  <text x="66" y="97" fill="#0369a1" font-size="11.5" font-weight="700" letter-spacing="0.4">LAYER 1 — PROTOCOL &amp; TRANSPORT ADAPTERS (Zero-Dep POSIX / QNX Native)</text>
+  <g filter="url(#chip-shadow)">
+    <rect x="54" y="108" width="276" height="30" rx="8" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="192" y="127" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="600">HTTP/1.1 (-lsocket): /v1/systemone, /v1/decisions</text>
+    <rect x="344" y="108" width="276" height="30" rx="8" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="482" y="127" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="600">QNX IPC v1 &amp; v2 (MsgReceive + shm_open)</text>
+    <rect x="634" y="108" width="272" height="30" rx="8" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="770" y="127" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="600">CLI (--laya-dir, --eval-json, --serve-http)</text>
+  </g>
+
+  <line x1="480" y1="148" x2="480" y2="167" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)"/>
+
+  <!-- Layer 2 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="38" y="170" width="884" height="74" rx="12" fill="url(#glass-white)" stroke="#c7d2fe" stroke-width="1.4"/>
+    <rect x="39" y="171" width="882" height="72" rx="11" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+  </g>
+  <rect x="52" y="179" width="6" height="16" rx="3" fill="#4f46e5"/>
+  <text x="66" y="191" fill="#4338ca" font-size="11.5" font-weight="700" letter-spacing="0.4">LAYER 2 — CANONICAL IR, MICRO-BATCHER &amp; ADMISSION GOVERNANCE</text>
+  <g filter="url(#chip-shadow)">
+    <rect x="54" y="203" width="256" height="30" rx="8" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="182" y="222" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="600">DecisionRequestIR / ResponseIR</text>
+    <rect x="324" y="203" width="286" height="30" rx="8" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="467" y="222" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="600">MicroBatcher (--batch-wait-ms, queue cap)</text>
+    <rect x="624" y="203" width="282" height="30" rx="8" fill="url(#glass-amber)" stroke="#fcd34d"/>
+    <text x="765" y="222" text-anchor="middle" fill="#92400e" font-size="11.5" font-weight="600">SPDX Gate (LFM-Open-1.0) + fallback_chain</text>
+  </g>
+
+  <line x1="480" y1="244" x2="480" y2="263" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)"/>
+
+  <!-- Layer 3 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="38" y="266" width="884" height="76" rx="12" fill="url(#glass-white)" stroke="#a7f3d0" stroke-width="1.4"/>
+    <rect x="39" y="267" width="882" height="74" rx="11" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+  </g>
+  <rect x="52" y="275" width="6" height="16" rx="3" fill="#059669"/>
+  <text x="66" y="287" fill="#047857" font-size="11.5" font-weight="700" letter-spacing="0.4">LAYER 3 — PLUGGABLE MODEL FAMILY ADAPTERS (IDecisionModelAdapter)</text>
+  <g filter="url(#chip-shadow)">
+    <rect x="54" y="299" width="134" height="32" rx="8" fill="url(#glass-mint)" stroke="#6ee7b7"/>
+    <text x="121" y="319" text-anchor="middle" fill="#065f46" font-size="11" font-weight="600">LayaMasked</text>
+    <rect x="197" y="299" width="134" height="32" rx="8" fill="url(#glass-mint)" stroke="#6ee7b7"/>
+    <text x="264" y="319" text-anchor="middle" fill="#065f46" font-size="11" font-weight="600">SeqClassifier</text>
+    <rect x="340" y="299" width="136" height="32" rx="8" fill="url(#glass-mint)" stroke="#6ee7b7"/>
+    <text x="408" y="319" text-anchor="middle" fill="#065f46" font-size="11" font-weight="600">PointerHead (Kev)</text>
+    <rect x="485" y="299" width="138" height="32" rx="8" fill="url(#glass-mint)" stroke="#6ee7b7"/>
+    <text x="554" y="319" text-anchor="middle" fill="#065f46" font-size="11" font-weight="600">CausalLogit (Nimble)</text>
+    <rect x="632" y="299" width="130" height="32" rx="8" fill="url(#glass-mint)" stroke="#6ee7b7"/>
+    <text x="697" y="319" text-anchor="middle" fill="#065f46" font-size="11" font-weight="600">TabularVector</text>
+    <rect x="771" y="299" width="135" height="32" rx="8" fill="url(#glass-blue)" stroke="#93c5fd"/>
+    <text x="838" y="319" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="600">Remote 27B Offload</text>
+  </g>
+
+  <line x1="480" y1="342" x2="480" y2="361" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)"/>
+
+  <!-- Layer 4 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="38" y="364" width="884" height="64" rx="12" fill="url(#glass-white)" stroke="#ddd6fe" stroke-width="1.4"/>
+    <rect x="39" y="365" width="882" height="62" rx="11" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+  </g>
+  <rect x="52" y="373" width="6" height="16" rx="3" fill="#7c3aed"/>
+  <text x="66" y="385" fill="#6d28d9" font-size="11.5" font-weight="700" letter-spacing="0.4">LAYER 4 — TOKENIZERS &amp; CALIBRATORS</text>
+  <g filter="url(#chip-shadow)">
+    <rect x="54" y="393" width="420" height="26" rx="7" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="264" y="410" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="600">ByteLevel BPE (Laya) | Unigram Viterbi (Julia-1 256k) | WordPiece | Native</text>
+    <rect x="488" y="393" width="418" height="26" rx="7" fill="url(#glass-chip)" stroke="#e2e8f0"/>
+    <text x="697" y="410" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="600">Multi-QType Temp Softmax | Platt Sigmoid | Ordinal expected_score [0..1]</text>
+  </g>
+
+  <line x1="480" y1="428" x2="480" y2="447" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Layer 5 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="38" y="450" width="884" height="72" rx="12" fill="url(#glass-white)" stroke="#fde68a" stroke-width="1.4"/>
+    <rect x="39" y="451" width="882" height="70" rx="11" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1"/>
+  </g>
+  <rect x="52" y="459" width="6" height="16" rx="3" fill="#d97706"/>
+  <text x="66" y="471" fill="#b45309" font-size="11.5" font-weight="700" letter-spacing="0.4">LAYER 5 — ABI-ISOLATED EXECUTION BACKENDS (Zero C++ stdlib Cross-Contamination)</text>
+  <g filter="url(#chip-shadow)">
+    <rect x="54" y="482" width="276" height="30" rx="8" fill="url(#glass-amber)" stroke="#fcd34d"/>
+    <text x="192" y="501" text-anchor="middle" fill="#78350f" font-size="11" font-weight="600">ort_c_worker (Pure C11, v1+v2 PIPE/SHM)</text>
+    <rect x="344" y="482" width="276" height="30" rx="8" fill="url(#glass-amber)" stroke="#fcd34d"/>
+    <text x="482" y="501" text-anchor="middle" fill="#78350f" font-size="11" font-weight="600">GgufLlamaBackend (Clang-21 HTTP Bridge)</text>
+    <rect x="634" y="482" width="272" height="30" rx="8" fill="url(#glass-rose)" stroke="#fca5a5"/>
+    <text x="770" y="501" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="600">RuleFallbackBackend (Fail-Closed Safety)</text>
+  </g>
+</svg>

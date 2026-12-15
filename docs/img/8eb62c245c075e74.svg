@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 396" width="920" height="396" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="bg-flow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="50%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <radialGradient id="orb-fl-1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-fl-2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-fl-3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass-hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="glass-blue-pill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.78"/>
+    </linearGradient>
+    <linearGradient id="glass-mint-pill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#d1fae5" stop-opacity="0.78"/>
+    </linearGradient>
+    <filter id="pill-shadow" x="-6%" y="-10%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-ind" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="arr-mint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-amb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="396" rx="18" fill="url(#bg-flow)"/>
+  <circle cx="150" cy="140" r="190" fill="url(#orb-fl-1)"/>
+  <circle cx="480" cy="210" r="200" fill="url(#orb-fl-2)"/>
+  <circle cx="790" cy="170" r="180" fill="url(#orb-fl-3)"/>
+
+  <text x="460" y="34" text-anchor="middle" fill="#0f172a" font-size="18.5" font-weight="700" letter-spacing="-0.2">/v1/systemone Micro-Batching, Admission Fallback &amp; Deadline Guard</text>
+
+  <!-- Actor Header Glass Pills -->
+  <g filter="url(#pill-shadow)">
+    <rect x="34" y="54" width="182" height="38" rx="10" fill="url(#glass-hdr)" stroke="#bae6fd" stroke-width="1.4"/>
+    <text x="125" y="77" text-anchor="middle" fill="#0369a1" font-size="12" font-weight="700">Caller (Tollgate / VLM / GWD)</text>
+
+    <rect x="256" y="54" width="188" height="38" rx="10" fill="url(#glass-hdr)" stroke="#c7d2fe" stroke-width="1.4"/>
+    <text x="350" y="77" text-anchor="middle" fill="#4338ca" font-size="12" font-weight="700">HTTP / IPCv2 + Batcher</text>
+
+    <rect x="486" y="54" width="188" height="38" rx="10" fill="url(#glass-hdr)" stroke="#a7f3d0" stroke-width="1.4"/>
+    <text x="580" y="77" text-anchor="middle" fill="#047857" font-size="12" font-weight="700">Admission + Adapter</text>
+
+    <rect x="716" y="54" width="170" height="38" rx="10" fill="url(#glass-hdr)" stroke="#fde68a" stroke-width="1.4"/>
+    <text x="801" y="77" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">Worker / Backend</text>
+  </g>
+
+  <!-- Lifelines -->
+  <line x1="125" y1="92" x2="125" y2="368" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="350" y1="92" x2="350" y2="368" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="580" y1="92" x2="580" y2="368" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="801" y1="92" x2="801" y2="368" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <!-- Step 1 -->
+  <line x1="125" y1="126" x2="342" y2="126" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <text x="235" y="117" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">POST /v1/systemone (1 state, N typed Qs)</text>
+
+  <!-- Step 2 -->
+  <g filter="url(#pill-shadow)">
+    <rect x="266" y="138" width="168" height="44" rx="9" fill="url(#glass-blue-pill)" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="350" y="157" text-anchor="middle" fill="#1e40af" font-size="10.5" font-weight="700">Coalesce (--batch-wait-ms)</text>
+    <text x="350" y="173" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="500">Queue &gt; max -&gt; 429 Fail-Closed</text>
+  </g>
+
+  <!-- Step 3 -->
+  <line x1="350" y1="202" x2="572" y2="202" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr-ind)"/>
+  <text x="465" y="193" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="600">Resolve active tier in fallback_chain</text>
+
+  <!-- Step 4 -->
+  <line x1="580" y1="234" x2="793" y2="234" stroke="#059669" stroke-width="2" marker-end="url(#arr-mint)"/>
+  <text x="690" y="225" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="600">EncodedInput (Batch B x T or Logits)</text>
+
+  <!-- Step 5 -->
+  <line x1="801" y1="268" x2="588" y2="268" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amb)"/>
+  <text x="693" y="259" text-anchor="middle" fill="#92400e" font-size="11" font-weight="600">Raw logits / hidden_states + latency_us</text>
+
+  <!-- Step 6 -->
+  <g filter="url(#pill-shadow)">
+    <rect x="488" y="282" width="184" height="46" rx="9" fill="url(#glass-mint-pill)" stroke="#6ee7b7" stroke-width="1.2"/>
+    <text x="580" y="301" text-anchor="middle" fill="#065f46" font-size="10.5" font-weight="700">3x Slow (&gt;p99) -&gt; Step Down Chain</text>
+    <text x="580" y="317" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="600">Over Deadline -&gt; abstained: true</text>
+  </g>
+
+  <!-- Step 7 -->
+  <line x1="580" y1="350" x2="133" y2="350" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <text x="352" y="341" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">JSON DecisionResponseIR {ok, abstained, answers{noul, expected_score, choice}}</text>
+</svg>

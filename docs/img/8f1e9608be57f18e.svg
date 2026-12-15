@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <!-- Bright professional ambient canvas matching README SVGs -->
+    <linearGradient id="bg-mesh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="48%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#f0fdf4"/>
+    </linearGradient>
+
+    <!-- Soft ambient color orbs behind frosted glass -->
+    <radialGradient id="orb-sky" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-mint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Frosted glass panel fill gradients -->
+    <linearGradient id="glass-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="glass-indigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef2ff" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#e0e7ff" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="glass-blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="glass-mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#d1fae5" stop-opacity="0.76"/>
+    </linearGradient>
+    <linearGradient id="glass-amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#fef3c7" stop-opacity="0.78"/>
+    </linearGradient>
+
+    <filter id="glass-shadow" x="-6%" y="-10%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="chip-shadow" x="-6%" y="-10%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.05"/>
+    </filter>
+
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-mint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Background & Ambient Orbs -->
+  <rect width="1200" height="620" rx="16" fill="url(#bg-mesh)"/>
+  <circle cx="190" cy="140" r="220" fill="url(#orb-indigo)"/>
+  <circle cx="600" cy="340" r="260" fill="url(#orb-sky)"/>
+  <circle cx="1020" cy="170" r="240" fill="url(#orb-mint)"/>
+  <circle cx="960" cy="520" r="190" fill="url(#orb-amber)"/>
+
+  <!-- Header -->
+  <text x="44" y="48" font-size="22" font-weight="700" fill="#0f172a" letter-spacing="-0.3">
+    qnx-decision-inference — Deployment Topology
+  </text>
+  <text x="44" y="72" font-size="13" fill="#475569">
+    Adapter-Based Decision Model Runtime: Developer IDE → QNX SDP 8.0 Host → QNX OS 8.0 Target (QEMU / Hardware)
+  </text>
+
+  <!-- Grade C Badge -->
+  <rect x="936" y="28" width="220" height="32" rx="16" fill="url(#glass-amber)" stroke="#f59e0b" stroke-width="1"/>
+  <circle cx="954" cy="44" r="4.5" fill="#d97706"/>
+  <text x="966" y="48.5" font-size="11.5" font-weight="600" fill="#92400e">Grade C — QEMU Emulated</text>
+
+  <!-- Column 1: Developer Machine -->
+  <g filter="url(#glass-shadow)">
+    <rect x="44" y="102" width="320" height="448" rx="14" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="44" y="102" width="320" height="5" rx="2.5" fill="#6366f1"/>
+    <text x="66" y="138" font-size="15" font-weight="700" fill="#312e81">1. Developer Machine</text>
+    <text x="66" y="158" font-size="11.5" fill="#64748b">Antigravity IDE + QNX Agentic Kit MCP</text>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="64" y="178" width="280" height="92" rx="10" fill="url(#glass-indigo)" stroke="#c7d2fe" stroke-width="1"/>
+      <text x="80" y="202" font-size="12.5" font-weight="600" fill="#3730a3">Static &amp; RT Safety Gates</text>
+      <text x="80" y="224" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">qnx_rt_lint (R01–R09)</text>
+      <text x="80" y="242" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">qnx_ort_worker_check</text>
+      <text x="80" y="258" font-size="10.5" fill="#475569">Detects heap churn &amp; ABI mixing early</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="64" y="286" width="280" height="114" rx="10" fill="url(#glass-blue)" stroke="#bfdbfe" stroke-width="1"/>
+      <text x="80" y="310" font-size="12.5" font-weight="600" fill="#0369a1">Decision Probes &amp; Parity</text>
+      <text x="80" y="332" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">qnx_decision_probe</text>
+      <text x="80" y="350" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">qnx_tokenizer_parity</text>
+      <text x="80" y="370" font-size="10.5" fill="#475569">Validates /v1/systemone &amp; BPE/Unigram</text>
+      <text x="80" y="386" font-size="10.5" fill="#475569">against 500 golden HuggingFace fixtures</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="64" y="416" width="280" height="114" rx="10" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="80" y="440" font-size="12.5" font-weight="600" fill="#0f172a">Plug-and-Play Model Config</text>
+      <text x="80" y="462" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">models/decision_manifest.yaml</text>
+      <text x="80" y="480" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">IDecisionModelAdapter</text>
+      <text x="80" y="500" font-size="10.5" fill="#475569">SPDX license gate + SHA-256 pinning</text>
+      <text x="80" y="516" font-size="10.5" fill="#475569">+ fallback_chain tier definitions</text>
+    </g>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="368" y1="326" x2="424" y2="326" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow-sky)"/>
+  <text x="396" y="314" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">CMake</text>
+
+  <!-- Column 2: QNX Host / WSL2 -->
+  <g filter="url(#glass-shadow)">
+    <rect x="430" y="102" width="320" height="448" rx="14" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="430" y="102" width="320" height="5" rx="2.5" fill="#0284c7"/>
+    <text x="452" y="138" font-size="15" font-weight="700" fill="#0369a1">2. QNX Host / WSL2</text>
+    <text x="452" y="158" font-size="11.5" fill="#64748b">QNX SDP 8.0 Cross-Compile &amp; Staging</text>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="450" y="178" width="280" height="122" rx="10" fill="url(#glass-blue)" stroke="#bfdbfe" stroke-width="1"/>
+      <text x="466" y="202" font-size="12.5" font-weight="600" fill="#0c4a6e">Cross-Compiled Binaries</text>
+      <text x="466" y="224" font-size="11" fill="#334155" font-family="Cascadia Mono, Consolas, monospace">qcc / q++ (x86_64 &amp; aarch64le)</text>
+      <text x="466" y="246" font-size="11" fill="#047857" font-family="Cascadia Mono, Consolas, monospace">• detinfer        (RT IPC daemon)</text>
+      <text x="466" y="264" font-size="11" fill="#047857" font-family="Cascadia Mono, Consolas, monospace">• ort_c_worker    (Pure-C11 ORT)</text>
+      <text x="466" y="282" font-size="11" fill="#047857" font-family="Cascadia Mono, Consolas, monospace">• ladecided       (HTTP + IPC)</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="450" y="316" width="280" height="104" rx="10" fill="url(#glass-mint)" stroke="#a7f3d0" stroke-width="1"/>
+      <text x="466" y="340" font-size="12.5" font-weight="600" fill="#065f46">Host Unit &amp; Parity Tests</text>
+      <text x="466" y="362" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">ctest --test-dir build-host</text>
+      <text x="466" y="380" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">python3 -m unittest host/parity_check.py</text>
+      <text x="466" y="402" font-size="10.5" fill="#475569">Verifies 500 BPE + softmax fixtures</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="450" y="436" width="280" height="94" rx="10" fill="url(#glass-amber)" stroke="#fde68a" stroke-width="1"/>
+      <text x="466" y="460" font-size="12.5" font-weight="600" fill="#92400e">QNX ORT Sysroot Staging</text>
+      <text x="466" y="482" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">$HOME/qnx-ort-sysroot</text>
+      <text x="466" y="502" font-size="10.5" fill="#475569">Headers &amp; libonnxruntime.so (1.24.4-r0)</text>
+      <text x="466" y="518" font-size="10.5" fill="#475569">from QNX APK — never vendored in git</text>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="754" y1="326" x2="810" y2="326" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-mint)"/>
+  <text x="782" y="314" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">SCP/SSH</text>
+
+  <!-- Column 3: QNX OS 8.0 Target -->
+  <g filter="url(#glass-shadow)">
+    <rect x="816" y="102" width="340" height="448" rx="14" fill="url(#glass-white)" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="816" y="102" width="340" height="5" rx="2.5" fill="#10b981"/>
+    <text x="838" y="138" font-size="15" font-weight="700" fill="#065f46">3. QNX OS 8.0 Target</text>
+    <text x="838" y="158" font-size="11.5" fill="#64748b">QEMU x86_64 (8 GiB) or ARM64 Hardware</text>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="836" y="178" width="300" height="114" rx="10" fill="url(#glass-blue)" stroke="#bfdbfe" stroke-width="1"/>
+      <text x="852" y="202" font-size="12.5" font-weight="600" fill="#0369a1">ladecided — Adapter Service</text>
+      <text x="852" y="224" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">POST /v1/systemone &amp; /v1/decisions</text>
+      <text x="852" y="242" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">name_attach IPC v1/v2 + shm_open</text>
+      <text x="852" y="262" font-size="10.5" fill="#475569">Micro-batching + Laya 421M / Tabular</text>
+      <text x="852" y="278" font-size="10.5" fill="#475569">+ SeqCls / PointerHead / Causal</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="836" y="308" width="300" height="106" rx="10" fill="url(#glass-mint)" stroke="#a7f3d0" stroke-width="1"/>
+      <text x="852" y="332" font-size="12.5" font-weight="600" fill="#065f46">detinfer — Real-Time Gate</text>
+      <text x="852" y="354" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">SCHED_FIFO (prio 20) + mlockall</text>
+      <text x="852" y="372" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">1 MiB Arena + AdmissionController</text>
+      <text x="852" y="392" font-size="10.5" fill="#475569">fallback_chain: FULL → LIGHT → ABSTAIN</text>
+      <text x="852" y="406" font-size="10.5" fill="#475569">TraceEvent markers for tracelogger</text>
+    </g>
+
+    <g filter="url(#chip-shadow)">
+      <rect x="836" y="430" width="300" height="100" rx="10" fill="url(#glass-amber)" stroke="#fde68a" stroke-width="1"/>
+      <text x="852" y="454" font-size="12.5" font-weight="600" fill="#92400e">ABI-Isolated Execution Backends</text>
+      <text x="852" y="476" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">ort_c_worker → libonnxruntime.so</text>
+      <text x="852" y="494" font-size="11" fill="#1e293b" font-family="Cascadia Mono, Consolas, monospace">GgufLlamaBackend → llama-server</text>
+      <text x="852" y="514" font-size="10.5" fill="#475569">Zero C++ libstdc++ / libc++ ABI mixing</text>
+    </g>
+  </g>
+
+  <!-- Footer -->
+  <text x="44" y="586" font-size="11.5" fill="#64748b">
+    Apache 2.0 Open Source · QNX is a descriptor only (not affiliated with BlackBerry/QNX) · Local weights excluded from git
+  </text>
+</svg>
