@@ -2,7 +2,7 @@
 
 > **Target audience:** QNX C++17 / Python developers adding new decision model architectures, tokenizers, or inference backends without modifying QNX IPC, HTTP routing, admission control, or fail-closed safety envelopes.
 >
-> **Architecture status:** Specification & Extension Contract aligned with the planned `M1–M6` adapter runtime. Live QNX 8.0 QEMU execution is currently verified for **Laya 421M FP16**, **`risk_model.onnx` (`--dim 8`)**, and **Qwen3.5-2B (`llama-server` APK)**. Larger models (`Kev-9B`, `Nimble-9B`, `Mammoth-1` 27B) require higher-memory hardware or remote host offload (see [§6 Hardware Sizing Matrix](#6-hardware-sizing-matrix)).
+> **Architecture status:** Specification & Extension Contract aligned with the planned `M1–M6` adapter runtime. Live QNX 8.0 QEMU execution is currently verified for native decision models (**Laya 421M FP16**, **`risk_model.onnx` (`--dim 8`)**) and **`CausalLogitAdapter` adapting standard causal LLMs** (**Qwen3.5-2B** via QNX `llama-server` APK using greedy `0..N-1` option-index decoding). Larger models (`Kev-9B`, `Nimble-9B`, `Mammoth-1` 27B) require higher-memory hardware or remote host offload (see [§6 Hardware Sizing Matrix](#6-hardware-sizing-matrix)).
 
 ---
 
@@ -27,7 +27,7 @@ Every model plugs into a five-layer pipeline connected by a canonical Intermedia
    ├── LayaMaskedAdapter       (Laya 421M, Julia-1 144M: [CLS]...[MASK]...[SEP])
    ├── SeqClassifierAdapter    (HF Encoders: DeBERTa-v3, PromptGuard, BGE)
    ├── PointerHeadAdapter      (Kev-4B / Kev-9B: hidden states + pointer projection)
-   ├── CausalLogitAdapter      (Nimble-9B v2, d1: option-token logprobs / constrained gen)
+   ├── CausalLogitAdapter      (Qwen3.5-2B, Nimble-9B v2, d1: constrained 0..N-1 option-index decode / logprobs)
    ├── TabularVectorAdapter    (Generic 1..N float32 feature risk models)
    └── RemoteSystemOneAdapter  (HTTP offload for 27B+ models like Mammoth-1 / OpenJev)
             │

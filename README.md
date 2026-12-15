@@ -32,7 +32,7 @@ Unlike generative LLMs that emit variable-length text tokens step by step, a **t
 ```mermaid
 flowchart LR
   IN["HTTP (/v1/systemone, /v1/decisions)\nQNX IPC (LayaIpcMsg v1/v2 + SHM)\nCLI (--laya-dir, --serve-http)"] --> CORE["Canonical Decision IR\n+ laya.cpp Micro-Batcher\n+ AdmissionController (fallback_chain)"]
-  CORE --> FAM["Model Family Adapters\nLayaMasked (Laya, Julia-1)\nSeqClassifier (DeBERTa, PromptGuard)\nPointerHead (Kev-4B/9B)\nCausalLogit (Nimble-9B, d1)\nTabularVector | RemoteSystemOne (Mammoth-1)"]
+  CORE --> FAM["Model Family Adapters\nLayaMasked (Laya, Julia-1)\nSeqClassifier (DeBERTa, PromptGuard)\nPointerHead (Kev-4B/9B)\nCausalLogit (Qwen3.5-2B, Nimble-9B, d1)\nTabularVector | RemoteSystemOne (Mammoth-1)"]
   FAM --> RT["ABI-Isolated Backends\nort_c_worker (Pure C11, ORT APK 1.24.4-r0)\nGgufLlamaBackend (Clang-21 Isolated HTTP)\nRuleFallbackBackend"]
 ```
 
@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|---|
 | **Tabular Risk Gate** | 1..64 float32 → Platt sigmoid | `<64 MB` RAM | ✅ **Live QNX QEMU Tested** (`risk_model.onnx`) |
 | **Laya** (`421M FP16`) | ModernBERT-large `[MASK]` + multi-qtype temp softmax | `~2–4 GB` RAM (`~811 MiB` model files) | ✅ **Live QNX QEMU Tested** (`noul` P(true) verified) |
-| **Qwen3.5-2B** (via GGUF/HTTP) | `llama-server` APK (`0.0.9006-r1`) logprobs/chat bridge | `~1.9 GB` GGUF+mmproj | ✅ **Live QNX QEMU Verified** (`llama-server` APK present) |
+| **Qwen3.5-2B** (via `CausalLogitAdapter`) | Standard causal LLM adapted via `llama-server` APK (`0.0.9006-r1`, `max_tokens=4`, `temperature=0.0` `0..N-1` option-index bridge) | `~1.9 GB` GGUF+mmproj | ✅ **Live QNX QEMU Verified** (`llama-server` APK + HTTP codec tested) |
 | **Julia-1** (`144.3M`) | `mmBERT-small` Unigram 256k encoder | `~1 GB` RAM | Adapter / Unigram tokenizer spec |
 | **Kev-4B / Kev-9B** | Qwen3.5-Base + LoRA + Pointer Head | `4B Q4: ~3 GB`; **`9B Q4_K_M: min 10 GB RAM / 12 GB VRAM`** (`Q8/FP16: 16–24 GB+`) | **Adapter + Spec + Synthetic Fixture Tested Only** (9B exceeds 8 GiB QEMU) |
 | **Nimble-9B v2** | Contrastive Causal LM option logprobs (`Apache 2.0`) | **`Q4_K_M: min 10 GB RAM / 12 GB VRAM`** (`Q8/FP16: 16–24 GB+`) | **Adapter + Spec + Synthetic Fixture Tested Only** (exceeds 8 GiB QEMU) |
