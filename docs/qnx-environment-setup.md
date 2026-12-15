@@ -1,6 +1,6 @@
 # QNX OS 8.0 Environment Setup Guide (Windows + WSL2 + QEMU)
 
-This guide covers setting up a complete QNX OS 8.0 development and target environment on a Windows host using **WSL2 (Ubuntu 24.04)**, **QNX SDP 8.0**, and **QEMU with KVM**.
+This guide covers setting up a complete QNX OS 8.0 development and target environment on a Windows host using **WSL2 (Ubuntu 24.04)**, **QNX SDP 8.0**, **QEMU with KVM**, and **QNX `onnxruntime` (`1.24.4-r0`)**.
 
 > **Note:** QNX supports Windows hosts natively, but WSL2 + Ubuntu is recommended because cross-compiling, CMake workflows, and open-source porting are significantly smoother on Linux.
 
@@ -11,7 +11,7 @@ This guide covers setting up a complete QNX OS 8.0 development and target enviro
 ```text
 Windows Host / IDE
   └── WSL2 (Ubuntu 24.04 + QNX SDP 8.0: qcc / cmake / unpack_qemu_image.sh)
-        └── ssh / scp (127.0.0.1:2222) ──▶ QNX OS 8.0 VM (QEMU x86_64 + KVM)
+        └── ssh / scp (-i ~/.ssh/qnx-target -P 2222) ──▶ QNX OS 8.0 VM (QEMU x86_64 + KVM)
 ```
 
 ---
@@ -33,7 +33,7 @@ Windows Host / IDE
 
 ---
 
-## Step 2: Install WSL2 + Ubuntu 24.04
+## Step 2: Install WSL2 + Ubuntu 24.04 & Enable Nested KVM
 
 In **PowerShell (Administrator)**:
 
@@ -41,13 +41,20 @@ In **PowerShell (Administrator)**:
 wsl --install -d Ubuntu-24.04
 ```
 
-Reboot if prompted, create your Linux user, and verify that WSL2 is active:
+Reboot if prompted, create your Linux user, and verify that WSL2 is active (`VERSION 2`):
 
 ```powershell
 wsl -l -v
 ```
 
-Confirm that `Ubuntu-24.04` shows `VERSION 2`.
+Enable nested virtualization on Windows 11/WSL2 so `/dev/kvm` is exposed inside Ubuntu (`%UserProfile%\.wslconfig`):
+
+```ini
+[wsl2]
+nestedVirtualization=true
+```
+
+Apply by running `wsl --shutdown` in PowerShell, then reopen Ubuntu.
 
 ---
 
@@ -113,11 +120,13 @@ Inside Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install -y qemu-system-x86 bridge-utils net-tools libvirt-clients libvirt-daemon-system
+sudo apt install -y qemu-system-x86 bridge-utils net-tools openssh-client
 sudo usermod -aG kvm "$USER"
 ```
 
-Restart your WSL2 terminal so the `kvm` group membership takes effect.
+*(Optional — only needed if using `mkqnximage --run` with `virbr0` networking: `sudo apt install -y libvirt-clients libvirt-daemon-system`, enable `systemd=true` in `/etc/wsl.conf`, and join group `libvirt`.)*
+
+Restart your WSL2 terminal so the `kvm` group membership takes effect and verify `/dev/kvm` exists (`ls -l /dev/kvm`).
 
 > **ARM64 (`aarch64le`) targets:** Also install `qemu-system-arm`.
 
@@ -167,6 +176,8 @@ We use the **QNX Software Target Image (QSTI)** for `x86_64`, unpacked from `~/q
    chmod +x run-qsti-8g-fast.sh
    ```
 
+   *(Tip: Replace `-vga none -device virtio-vga-gl -display sdl,gl=on` with `-nographic` when running headless over SSH/WSL2 without a GUI window.)*
+
 ### 7.2 Booting and Managing the Image Every Time
 
 Use `run-qsti-8g-fast.sh` every time you start the QNX 8.0 QEMU target:
@@ -177,36 +188,13 @@ cd ~/qnx800/images/qemu/qemu
 ```
 
 - **Networking & SSH:** `hostfwd=tcp::2222-:22` forwards local port `2222` on WSL2/Windows to SSH port `22` on the QNX VM, and `hostfwd=tcp::8080-:8080` forwards port `8080`.
-- **Persistent disk:** Installed `apk` packages and files under persistent directories are stored in `output/disk-qemu.vmdk` across reboots.
+- **Persistent disk:** Installed `apk` packages and `/data/home/qnxuser/models` persist in `output/disk-qemu.vmdk` across reboots.
 - **Stopping the VM:** Run `shutdown` inside the QNX shell, or terminate the QEMU process using `output/qemu.pid`.
-- **Rebuilding / resetting the image:** If you need a clean image or want to rebuild `output/ifs.bin` and `output/disk-qemu.vmdk` from scratch, re-run `./unpack_qemu_image.sh` in `~/qnx800/images/qemu` (note: this resets `output/disk-qemu.vmdk`), then boot again with `./run-qsti-8g-fast.sh`.
-- **Custom or ARM64 images:** For custom images or `aarch64le` targets, use `mkqnximage --arch=aarch64le` (check `mkqnximage --help` for supported flags).
+- **Rebuilding / resetting the image:** Re-run `./unpack_qemu_image.sh` in `~/qnx800/images/qemu` (resets `output/disk-qemu.vmdk`), then boot again with `./run-qsti-8g-fast.sh`.
 
 ---
 
-## Step 8: Cross-Compile and Run Hello World
-
-Verify end-to-end compilation and deployment to the running QEMU VM:
-
-```bash
-source ~/qnx800/qnxsdp-env.sh
-
-cat > hello.c <<'EOF'
-#include <stdio.h>
-int main(void) {
-    puts("Hello from QNX 8.0!");
-    return 0;
-}
-EOF
-
-qcc -Vgcc_ntox86_64 hello.c -o hello        # use -Vgcc_ntoaarch64le for ARM64
-scp -P 2222 hello qnxuser@127.0.0.1:/tmp/
-ssh -p 2222 qnxuser@127.0.0.1 "/tmp/hello"
-```
-
----
-
-## Step 9: Passwordless SSH (`qnxuser`) & QNX `apk` Packages (`onnxruntime`)
+## Step 8: Configure Passwordless SSH & Run Hello World
 
 On the QSTI QEMU image, the default SSH user is `qnxuser` on port `2222`.
 
@@ -217,44 +205,65 @@ On the QSTI QEMU image, the default SSH user is `qnxuser` on port `2222`.
    ssh-copy-id -i ~/.ssh/qnx-target.pub -p 2222 qnxuser@127.0.0.1
    ```
 
-2. **Verify passwordless SSH:**
+2. **Verify passwordless SSH & cross-compile Hello World:**
 
    ```bash
-   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "uname -a"
+   source ~/qnx800/qnxsdp-env.sh
+   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "uname -a && pidin info"
+
+   cat > hello.c <<'EOF'
+   #include <stdio.h>
+   int main(void) {
+       puts("Hello from QNX 8.0!");
+       return 0;
+   }
+   EOF
+
+   qcc -Vgcc_ntox86_64 hello.c -o hello        # use -Vgcc_ntoaarch64le for ARM64
+   scp -i ~/.ssh/qnx-target -P 2222 hello qnxuser@127.0.0.1:/tmp/
+   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "/tmp/hello"
    ```
 
-3. **Install ONNX Runtime (`1.24.4-r0`) on the QNX VM:**
+---
 
-   ```bash
-   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "apk search onnx"
-   # Inside the QNX VM (using root/doas if required by apk):
-   apk add onnxruntime onnxruntime-dev
+## Step 9: QNX `apk` ONNX Runtime (`1.24.4-r0`), C-API Sysroot & Laya Model Staging
+
+1. **Install ONNX Runtime (`1.24.4-r0`) inside the QNX VM** *(run via `sudo` or root serial console)*:
+
+   ```sh
+   apk search onnx
+   sudo apk add onnxruntime onnxruntime-dev
    ```
 
-4. **Test ONNX Runtime (`1.24.4`) from WSL2 to the QNX VM:**
+2. **Pull QNX ORT headers and shared libraries into a WSL2 sysroot (`~/qnx-ort-sysroot`):**
 
-   > **Important ABI Note:** QNX's `apk` package `libonnxruntime.so.1.24.4` is linked against LLVM `libc++.so.1` / `libc++abi.so.1`, whereas SDP 8.0 `q++` links `libstdc++.so.6` (or `libc++.so.2`). Mixing C++ standard libraries in a single binary segfaults at runtime. Always use **`qcc` + `onnxruntime_c_api.h`** (pure C API) to avoid C++ ABI collisions.
+   > **Important ABI Note:** QNX's `apk` package `libonnxruntime.so.1.24.4` is linked against LLVM `libc++.so.1` / `libc++abi.so.1`, whereas SDP 8.0 `q++` links `libstdc++.so.6` (or `libc++.so.2`). Mixing C++ standard libraries in one binary segfaults at runtime. Always compile **`ort_c_worker`** with **`qcc` + `onnxruntime_c_api.h`** (pure C API) to isolate the ABI boundary cleanly.
 
    ```bash
-   # Pull QNX ORT headers and shared libraries into a WSL2 sysroot
    mkdir -p ~/qnx-ort-sysroot/include ~/qnx-ort-sysroot/lib
    scp -i ~/.ssh/qnx-target -P 2222 -r qnxuser@127.0.0.1:/usr/include/onnxruntime ~/qnx-ort-sysroot/include/
    scp -i ~/.ssh/qnx-target -P 2222 qnxuser@127.0.0.1:/usr/lib/libonnxruntime* ~/qnx-ort-sysroot/lib/
+   ```
 
-   # Compile a pure-C ORT smoke test in WSL2 and run it on the QNX VM
+3. **Verify pure-C ORT compilation & stage Laya model dir + `:8081` SSH tunnel:**
+
+   ```bash
+   # Pure-C ORT smoke test with qcc
    source ~/qnx800/qnxsdp-env.sh
    mkdir -p /tmp/qnx-bin
    qcc -Vgcc_ntox86_64 -I~/qnx-ort-sysroot/include/onnxruntime ort_c_test.c \
      -L~/qnx-ort-sysroot/lib -Wl,--allow-shlib-undefined -lonnxruntime -lm -o /tmp/qnx-bin/ort_c_test
-   scp -i ~/.ssh/qnx-target -P 2222 /tmp/qnx-bin/ort_c_test /tmp/risk_model.onnx qnxuser@127.0.0.1:/tmp/
-   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "/tmp/ort_c_test"
+
+   # Create persistent model folders on QNX VM & forward :18081 -> QNX :8081 for host curl / UI
+   ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 "mkdir -p /data/home/qnxuser/models/laya"
+   ssh -f -N -L 18081:127.0.0.1:8081 -p 2222 -i ~/.ssh/qnx-target qnxuser@127.0.0.1
    ```
 
 ---
 
 ## Troubleshooting
 
-- **No KVM in WSL2:** If `/dev/kvm` does not exist, QEMU falls back to slow software emulation. Verify hardware virtualization is enabled in BIOS/UEFI and nested virtualization is available.
-- **Permission denied on `/dev/kvm`:** Confirm your user is in the `kvm` group (`groups`) and restart the WSL2 terminal after running `usermod -aG kvm "$USER"`.
+- **No `/dev/kvm` in WSL2:** Add `nestedVirtualization=true` under `[wsl2]` in `%UserProfile%\.wslconfig`, run `wsl --shutdown` in PowerShell, and confirm hardware virtualization is enabled in BIOS/UEFI. Without `/dev/kvm`, QEMU falls back to slow software TCG emulation.
+- **Permission denied on `/dev/kvm`:** Confirm your user is in the `kvm` group (`groups`) and restart the WSL2 terminal after `sudo usermod -aG kvm "$USER"`.
 - **Slow builds:** Keep repositories, `~/qnx800`, and build directories inside the WSL2 Linux filesystem (`~/`), not under `/mnt/c/`.
-- **QEMU display window:** Wait until QNX Screen has finished starting before maximizing or resizing the QEMU window.
+- **QEMU display window:** Wait until QNX Screen has finished starting before maximizing or resizing the QEMU window (or use `-nographic`).

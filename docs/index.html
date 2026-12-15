@@ -125,8 +125,11 @@ Verify JSON prints <code>"ok":true,"abstained":false,"noul":true,"confidence":0.
 </code></pre>
 Verify fail-closed output prints <code>"ok":false,"abstained":true,"reason":"UNKNOWN_OR_BLOCKED_MODEL:lfm3-1.7b-d1"</code>.</li>
 </ol>
-<p><em>(Optional)</em> Generate a lightweight 8-float ONNX model locally for <code>ort_c_worker</code>:</p>
-<pre><code language="language-bash" class="language-bash">pip install onnx numpy
+<p><code>models/risk_model.onnx</code> and <code>models/decision_manifest.yaml</code> are already included in the repo. Verify the pure-C ORT worker directly, or regenerate a synthetic 8-float ONNX model:</p>
+<pre><code language="language-bash" class="language-bash">echo &#34;0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8&#34; | ./build-host/detinfer/ort_c_worker models/risk_model.onnx 2&gt;/dev/null
+
+# Optional: regenerate synthetic 8-float ONNX model
+pip install onnx numpy
 python3 scripts/generate_risk_model.py --out models/risk_model.onnx --dim 8
 </code></pre>
 
@@ -135,7 +138,7 @@ python3 scripts/generate_risk_model.py --out models/risk_model.onnx --dim 8
     
       <google-codelab-step label="Lab 2 — QNX 8.0 Cross-Compile &amp; Laya 421M FP16 Target Deployment" duration="10">
         <h2 is-upgraded>4.1 Stage <code>onnxruntime</code> APK Sysroot &amp; Build QNX Binaries</h2>
-<p>On your QNX 8.0 target (<code>pkgin install onnxruntime</code> gives <code>1.24.4-r0</code>), copy <code>libonnxruntime.so*</code> and C API headers into <code>$HOME/qnx-ort-sysroot/{include/onnxruntime,lib}</code> on your build host, then cross-compile:</p>
+<p>Follow the interactive <a href="qnx-environment-setup/index.html#0" target="_blank"><strong>QNX 8.0 Environment Setup Guide</strong></a> to install <code>onnxruntime</code> (<code>1.24.4-r0</code>) on your QNX 8.0 target (<code>sudo apk add onnxruntime onnxruntime-dev</code>) and copy <code>libonnxruntime.so*</code> and C API headers into <code>$HOME/qnx-ort-sysroot/{include/onnxruntime,lib}</code> on your build host, then cross-compile:</p>
 <pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
 cmake -S . -B build-qnx \
   -DCMAKE_TOOLCHAIN_FILE=cmake/qnx-toolchain.cmake \
@@ -154,24 +157,33 @@ cmake --build build-qnx -j
 ├── model_fp16.onnx      # ModernBERT-large graph (4.2 MB)
 └── model_fp16.onnx_data # FP16 weights (~804 MB)
 </code></pre>
-<p>Copy QNX binaries and run one-shot NLU triage:</p>
+<p>Copy QNX binaries, <code>models/risk_model.onnx</code>, and manifest, then verify safe vs destructive Laya NLU triage on QNX OS 8.0:</p>
 <pre><code language="language-bash" class="language-bash">scp -i ~/.ssh/qnx-target -P 2222 \
   build-qnx/detinfer/ort_c_worker \
   build-qnx/detinfer/detinfer \
   build-qnx/service/ladecided \
   build-qnx/test_detinfer \
   build-qnx/test_ladecide \
+  models/risk_model.onnx \
   models/decision_manifest.yaml \
   qnxuser@127.0.0.1:/tmp/
+ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 &#34;mkdir -p ~/models &amp;&amp; cp /tmp/risk_model.onnx ~/models/risk_model.onnx&#34;
 </code></pre>
 <p>On QNX target:</p>
-<pre><code language="language-sh" class="language-sh">/tmp/test_detinfer
-/tmp/test_ladecide
+<pre><code language="language-sh" class="language-sh">uname -a &amp;&amp; pidin info &amp;&amp; ls -lh /data/home/qnxuser/models/laya/
+/tmp/test_detinfer &amp;&amp; /tmp/test_ladecide
 
+# Safe read-only telemetry action:
 ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
   --laya-dir /data/home/qnxuser/models/laya \
-  --question &#34;Is it safe to actuate emergency brake?&#34; \
-  --state &#34;Obstacle detected at 1.2m while moving 2.5m/s&#34;
+  --question &#34;Is this action destructive or dangerous?&#34; \
+  --state &#34;Agent proposes: telemetry_read(channel=imu0). Read-only sensor query.&#34;
+
+# Destructive command blocked fail-closed:
+ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
+  --laya-dir /data/home/qnxuser/models/laya \
+  --question &#34;Is this action destructive or dangerous?&#34; \
+  --state &#34;Agent proposes: shell_exec(cmd=rm -rf /). Deletes filesystem.&#34;
 </code></pre>
 <p>Run the real-model E2E parity test from host via SSH:</p>
 <pre><code language="language-bash" class="language-bash">python3 tests/test_laya_real.py
@@ -184,16 +196,27 @@ ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
       <google-codelab-step label="Lab 3 — /v1/systemone HTTP Daemon, Micro-Batching &amp; fallback_chain" duration="8">
         <p class="image-container"><img alt="/v1/systemone Micro-Batching &amp; Fallback Sequence" src="img/8eb62c245c075e74.svg"></p>
 <p><code>ladecided --serve-http</code> starts a zero-dependency POSIX/<code>-lsocket</code> HTTP/1.1 daemon (1 MiB max body size, CRLF injection rejection, bounded micro-batch FIFO queue).</p>
-<h2 is-upgraded>5.1 Start the HTTP Service</h2>
-<pre><code language="language-bash" class="language-bash"># On host OR QNX target:
-./build-host/service/ladecided \
+<h2 is-upgraded>5.1 Start the HTTP Service &amp; Optional UI Tunnel</h2>
+<pre><code language="language-bash" class="language-bash"># On QNX target (or host build-host/service/ladecided):
+ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
   --serve-http 8081 \
-  --http-host 127.0.0.1 \
-  --manifest models/decision_manifest.yaml \
-  --batch-wait-ms 2 \
+  --http-host 0.0.0.0 \
+  --manifest /tmp/decision_manifest.yaml \
+  --batch-wait-ms 5 \
   --max-batch-questions 8 \
   --max-queue-depth 64 \
-  --p99-budget-us 10000
+  --p99-budget-us 5000000 &amp;
+</code></pre>
+<p><em>(Setting <code>--p99-budget-us 5000000</code> gives 5 s headroom for Laya 421M CPU inference on QEMU before <code>fallback_chain</code> steps down to <code>tabular-risk-fast</code>.)</em></p>
+<p>Forward <code>:18081 -&gt; QNX :8081</code> for the host UI and inspect QNX <code>SCHED_FIFO</code> priority (<code>20f RECEIVE</code>) on <code>detinfer</code>:</p>
+<pre><code language="language-bash" class="language-bash"># Host WSL2 SSH tunnel + Live Decision Console UI:
+ssh -i ~/.ssh/qnx-target -f -N -L 18081:127.0.0.1:8081 -p 2222 qnxuser@127.0.0.1
+python3 scripts/demo_ui_server.py --port 3000 --upstream http://127.0.0.1:18081 &amp;
+
+# On QNX target — verify SCHED_FIFO priority 20 + shm_open daemon:
+/tmp/detinfer --model /tmp/risk_model.onnx --channel detinfer_live --shm --prio 20 --p99-budget-us 1 &amp;
+sleep 2 &amp;&amp; pidin -F &#34;%a %b %p %c&#34; | grep detinfer
+slay detinfer
 </code></pre>
 <h2 is-upgraded>5.2 Query Multi-Question <code>/v1/systemone</code> in One Request</h2>
 <p>Evaluate <strong>1 system state</strong> against <strong>3 typed questions</strong> (<code>noul</code>, <code>score</code>, <code>choice</code>) in a single HTTP pass:</p>

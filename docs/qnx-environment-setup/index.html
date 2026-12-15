@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>QNX OS 8.0 Setup Guide — Decision Inference</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success { color: #1e8e3e; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  codelab-ga4id=""
+                  id="qnx-environment-setup-decision-inference"
+                  title="QNX OS 8.0 Setup Guide — Decision Inference"
+                  environment="web"
+                  feedback-link="https://github.com/KhyatiNinad/qnx-decision-inference/issues">
+
+      <google-codelab-step label="Overview &amp; System Requirements" duration="2">
+<h2 is-upgraded>Architecture</h2>
+<pre><code language="language-text" class="language-text">Windows Host / IDE
+  └── WSL2 (Ubuntu 24.04 + QNX SDP 8.0: qcc / cmake / unpack_qemu_image.sh)
+     └── ssh / scp (-i ~/.ssh/qnx-target -P 2222) ──▶ QNX OS 8.0 VM (QEMU x86_64 + KVM)
+</code></pre>
+<h2 is-upgraded>System Requirements</h2>
+<ul>
+<li>Windows 10 (recent build) or Windows 11</li>
+<li>Hardware virtualization enabled in BIOS/UEFI (Intel VT-x or AMD-V)</li>
+<li>~30 GB free disk space</li>
+<li>16 GB RAM recommended (8 GB is tight when running QEMU with 8 GB allocated)</li>
+</ul>
+      </google-codelab-step>
+      <google-codelab-step label="Obtain a QNX SDP 8.0 License" duration="3">
+<ol type="1">
+<li>Open the <strong>QNX Everywhere</strong> portal on <a href="https://www.qnx.com/" target="_blank">qnx.com</a> and create a <strong>myQNX</strong> account.</li>
+<li>Request the <strong>non-commercial QNX SDP 8.0 license</strong>; a license key will be sent to your email.</li>
+<li>Log in at <code>qnx.com</code> and download <strong>QNX Software Center for Linux hosts</strong> (a <code>.run</code> installer).</li>
+</ol>
+      </google-codelab-step>
+      <google-codelab-step label="Install WSL2, Ubuntu 24.04 &amp; Nested KVM" duration="5">
+<p>In <strong>PowerShell (Administrator)</strong>:</p>
+<pre><code language="language-powershell" class="language-powershell">wsl --install -d Ubuntu-24.04
+</code></pre>
+<p>Reboot if prompted, create your Linux user, and verify that WSL2 is active (<code>VERSION 2</code>):</p>
+<pre><code language="language-powershell" class="language-powershell">wsl -l -v
+</code></pre>
+<p>Enable nested virtualization on Windows 11/WSL2 so <code>/dev/kvm</code> is exposed inside Ubuntu (<code>%UserProfile%\.wslconfig</code>):</p>
+<pre><code language="language-ini" class="language-ini">[wsl2]
+nestedVirtualization=true
+</code></pre>
+<p>Apply by running <code>wsl --shutdown</code> in PowerShell, then reopen Ubuntu.</p>
+      </google-codelab-step>
+      <google-codelab-step label="Install QNX Software Center" duration="3">
+<p>Copy the downloaded <code>.run</code> installer from your Windows <code>Downloads</code> folder into your Linux home directory and run it:</p>
+<pre><code language="language-bash" class="language-bash">cd &quot;$HOME&quot;
+cp /mnt/c/Users/&lt;windows-user&gt;/Downloads/qnx-setup-&lt;version&gt;-linux.run .
+chmod +x qnx-setup-&lt;version&gt;-linux.run
+./qnx-setup-&lt;version&gt;-linux.run
+</code></pre>
+<p>Accept the license agreement. The default installation path is <code>$HOME/qnx/qnxsoftwarecenter</code>.</p>
+      </google-codelab-step>
+      <google-codelab-step label="Install QNX SDP 8.0" duration="5">
+<p>Install QNX SDP 8.0 (<code>qnx800</code>) into <code>~/qnx800</code> using the QNX Software Center CLI:</p>
+<pre><code language="language-bash" class="language-bash">export USER_NAME=&quot;your-myqnx-username&quot;
+export PASSWORD=&quot;your-myqnx-password&quot;
+export LICENSE_KEY=&quot;your-license-key&quot;
+
+~/qnx/qnxsoftwarecenter/qnxsoftwarecenter_clt \
+  -myqnx.user &quot;$USER_NAME&quot; \
+  -myqnx.password &quot;$PASSWORD&quot; \
+  -cleanInstall \
+  -mirrorBaseline qnx800 \
+  -installBaseline com.qnx.qnx800 \
+  -destination ~/qnx800
+</code></pre>
+<aside class="special"><p><strong>Optional (GUI):</strong> The GUI installer also works under WSLg if you install <code>sudo apt install -y default-jre libswt-gtk-4-java</code>.</p></aside>
+      </google-codelab-step>
+      <google-codelab-step label="Verify the Toolchain" duration="2">
+<p>Source the SDP environment script and invoke <code>qcc</code>:</p>
+<pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
+qcc
+</code></pre>
+<p>Expected output:</p>
+<pre><code language="language-text" class="language-text">cc: no files to process
+</code></pre>
+<p>You must run <code>source ~/qnx800/qnxsdp-env.sh</code> in every new shell session, or append it to <code>~/.bashrc</code> so it loads automatically.</p>
+      </google-codelab-step>
+      <google-codelab-step label="Install QEMU &amp; KVM Dependencies" duration="3">
+<p>Inside Ubuntu:</p>
+<pre><code language="language-bash" class="language-bash">sudo apt update
+sudo apt install -y qemu-system-x86 bridge-utils net-tools openssh-client
+sudo usermod -aG kvm &quot;$USER&quot;
+</code></pre>
+<p><em>(Optional — only needed if using <code>mkqnximage --run</code> with <code>virbr0</code> networking: <code>sudo apt install -y libvirt-clients libvirt-daemon-system</code>, enable <code>systemd=true</code> in <code>/etc/wsl.conf</code>, and join group <code>libvirt</code>.)</em></p>
+<p>Restart your WSL2 terminal so the <code>kvm</code> group membership takes effect and verify <code>/dev/kvm</code> exists (<code>ls -l /dev/kvm</code>).</p>
+<aside class="special"><p><strong>ARM64 (<code>aarch64le</code>) targets:</strong> Also install <code>qemu-system-arm</code>.</p></aside>
+      </google-codelab-step>
+      <google-codelab-step label="Unpack &amp; Run QNX 8.0 QSTI QEMU Image" duration="5">
+<p>We use the <strong>QNX Software Target Image (QSTI)</strong> for <code>x86_64</code>, unpacked from <code>~/qnx800/images/qemu</code> and booted with a dedicated launcher script (<code>run-qsti-8g-fast.sh</code>).</p>
+<h2 is-upgraded>7.1 First-Time Image Unpack &amp; Launcher Script Creation</h2>
+<ol type="1">
+<li>Source the SDP environment and unpack the QSTI image:<pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
+cd ~/qnx800/images/qemu
+./unpack_qemu_image.sh
+</code></pre>
+<p>This generates the bootable kernel image (<code>output/ifs.bin</code>) and virtual disk (<code>output/disk-qemu.vmdk</code>) inside <code>~/qnx800/images/qemu/qemu</code>.</p></li>
+<li>Enter the unpacked directory and create <code>run-qsti-8g-fast.sh</code>:<pre><code language="language-bash" class="language-bash">cd ~/qnx800/images/qemu/qemu
+
+cat &lt;&lt; &#x27;EOF&#x27; &gt; run-qsti-8g-fast.sh
+#!/usr/bin/env bash
+qemu-system-x86_64 \
+  -smp 6,sockets=1,cores=6,threads=1 \
+  --enable-kvm \
+  --cpu host,host-phys-bits-limit=39 \
+  -m 8G \
+  -drive file=output/disk-qemu.vmdk,if=ide,id=drv0,cache=writeback,aio=threads \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22,hostfwd=tcp::8080-:8080 \
+  -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:ed \
+  -pidfile output/qemu.pid \
+  -kernel output/ifs.bin \
+  -serial mon:stdio \
+  -object rng-random,filename=/dev/urandom,id=rng0 \
+  -device virtio-rng-pci,rng=rng0 \
+  -vga none \
+  -device virtio-vga-gl \
+  -display sdl,gl=on
+EOF
+
+chmod +x run-qsti-8g-fast.sh
+</code></pre>
+<p><em>(Tip: Replace <code>-vga none -device virtio-vga-gl -display sdl,gl=on</code> with <code>-nographic</code> when running headless over SSH/WSL2 without a GUI window.)</em></p></li>
+</ol>
+<h2 is-upgraded>7.2 Booting and Managing the Image Every Time</h2>
+<p>Use <code>run-qsti-8g-fast.sh</code> every time you start the QNX 8.0 QEMU target:</p>
+<pre><code language="language-bash" class="language-bash">cd ~/qnx800/images/qemu/qemu
+./run-qsti-8g-fast.sh
+</code></pre>
+<ul>
+<li><strong>Networking &amp; SSH:</strong> <code>hostfwd=tcp::2222-:22</code> forwards local port <code>2222</code> on WSL2/Windows to SSH port <code>22</code> on the QNX VM, and <code>hostfwd=tcp::8080-:8080</code> forwards port <code>8080</code>.</li>
+<li><strong>Persistent disk:</strong> Installed <code>apk</code> packages and <code>/data/home/qnxuser/models</code> persist in <code>output/disk-qemu.vmdk</code> across reboots.</li>
+<li><strong>Stopping the VM:</strong> Run <code>shutdown</code> inside the QNX shell, or terminate the QEMU process using <code>output/qemu.pid</code>.</li>
+<li><strong>Rebuilding / resetting the image:</strong> Re-run <code>./unpack_qemu_image.sh</code> in <code>~/qnx800/images/qemu</code> (resets <code>output/disk-qemu.vmdk</code>), then boot again with <code>./run-qsti-8g-fast.sh</code>.</li>
+</ul>
+      </google-codelab-step>
+      <google-codelab-step label="Configure Passwordless SSH &amp; Hello World" duration="4">
+<p>On the QSTI QEMU image, the default SSH user is <code>qnxuser</code> on port <code>2222</code>.</p>
+<ol type="1">
+<li><strong>Generate and install an SSH key once (from WSL2 Ubuntu):</strong><pre><code language="language-bash" class="language-bash">ssh-keygen -t ed25519 -f ~/.ssh/qnx-target -N &quot;&quot;
+ssh-copy-id -i ~/.ssh/qnx-target.pub -p 2222 qnxuser@127.0.0.1
+</code></pre></li>
+<li><strong>Verify passwordless SSH &amp; cross-compile Hello World:</strong><pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
+ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 &quot;uname -a &amp;&amp; pidin info&quot;
+
+cat &gt; hello.c &lt;&lt;&#x27;EOF&#x27;
+#include &lt;stdio.h&gt;
+int main(void) {
+ puts(&quot;Hello from QNX 8.0!&quot;);
+ return 0;
+}
+EOF
+
+qcc -Vgcc_ntox86_64 hello.c -o hello        # use -Vgcc_ntoaarch64le for ARM64
+scp -i ~/.ssh/qnx-target -P 2222 hello qnxuser@127.0.0.1:/tmp/
+ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 &quot;/tmp/hello&quot;
+</code></pre></li>
+</ol>
+      </google-codelab-step>
+      <google-codelab-step label="QNX ONNX Runtime APK, C-API Sysroot &amp; Laya Staging" duration="5">
+<ol type="1">
+<li><strong>Install ONNX Runtime (<code>1.24.4-r0</code>) inside the QNX VM</strong> <em>(run via <code>sudo</code> or root serial console)</em>:<pre><code language="language-sh" class="language-sh">apk search onnx
+sudo apk add onnxruntime onnxruntime-dev
+</code></pre></li>
+<li><strong>Pull QNX ORT headers and shared libraries into a WSL2 sysroot (<code>~/qnx-ort-sysroot</code>):</strong><aside class="warning"><p><strong>Important ABI Note:</strong> QNX&#x27;s <code>apk</code> package <code>libonnxruntime.so.1.24.4</code> is linked against LLVM <code>libc++.so.1</code> / <code>libc++abi.so.1</code>, whereas SDP 8.0 <code>q++</code> links <code>libstdc++.so.6</code> (or <code>libc++.so.2</code>). Mixing C++ standard libraries in one binary segfaults at runtime. Always compile <strong><code>ort_c_worker</code></strong> with <strong><code>qcc</code> + <code>onnxruntime_c_api.h</code></strong> (pure C API) to isolate the ABI boundary cleanly.</p></aside>
+<pre><code language="language-bash" class="language-bash">mkdir -p ~/qnx-ort-sysroot/include ~/qnx-ort-sysroot/lib
+scp -i ~/.ssh/qnx-target -P 2222 -r qnxuser@127.0.0.1:/usr/include/onnxruntime ~/qnx-ort-sysroot/include/
+scp -i ~/.ssh/qnx-target -P 2222 qnxuser@127.0.0.1:/usr/lib/libonnxruntime* ~/qnx-ort-sysroot/lib/
+</code></pre></li>
+<li><strong>Verify pure-C ORT compilation &amp; stage Laya model dir + <code>:8081</code> SSH tunnel:</strong><pre><code language="language-bash" class="language-bash"># Pure-C ORT smoke test with qcc
+source ~/qnx800/qnxsdp-env.sh
+mkdir -p /tmp/qnx-bin
+qcc -Vgcc_ntox86_64 -I~/qnx-ort-sysroot/include/onnxruntime ort_c_test.c \
+  -L~/qnx-ort-sysroot/lib -Wl,--allow-shlib-undefined -lonnxruntime -lm -o /tmp/qnx-bin/ort_c_test
+
+# Create persistent model folders on QNX VM &amp; forward :18081 -&gt; QNX :8081 for host curl / UI
+ssh -i ~/.ssh/qnx-target -p 2222 qnxuser@127.0.0.1 &quot;mkdir -p /data/home/qnxuser/models/laya&quot;
+ssh -f -N -L 18081:127.0.0.1:8081 -p 2222 -i ~/.ssh/qnx-target qnxuser@127.0.0.1
+</code></pre></li>
+</ol>
+      </google-codelab-step>
+      <google-codelab-step label="Troubleshooting &amp; Return to Main Lab" duration="2">
+<ul>
+<li><strong>No <code>/dev/kvm</code> in WSL2:</strong> Add <code>nestedVirtualization=true</code> under <code>[wsl2]</code> in <code>%UserProfile%\.wslconfig</code>, run <code>wsl --shutdown</code> in PowerShell, and confirm hardware virtualization is enabled in BIOS/UEFI. Without <code>/dev/kvm</code>, QEMU falls back to slow software TCG emulation.</li>
+<li><strong>Permission denied on <code>/dev/kvm</code>:</strong> Confirm your user is in the <code>kvm</code> group (<code>groups</code>) and restart the WSL2 terminal after <code>sudo usermod -aG kvm &quot;$USER&quot;</code>.</li>
+<li><strong>Slow builds:</strong> Keep repositories, <code>~/qnx800</code>, and build directories inside the WSL2 Linux filesystem (<code>~/</code>), not under <code>/mnt/c/</code>.</li>
+<li><strong>QEMU display window:</strong> Wait until QNX Screen has finished starting before maximizing or resizing the QEMU window (or use <code>-nographic</code>).</li>
+</ul>
+<p><strong>Next Step:</strong> <a href="../index.html#0">Return to the Main Codelab</a>.</p>
+      </google-codelab-step>
+
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+</body>
+</html>
