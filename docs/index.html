@@ -27,7 +27,7 @@
                   environment="web"
                   feedback-link="https://github.com/KhyatiNinad/qnx-decision-inference/issues">
     
-      <google-codelab-step label="1. Overview &amp; What You Will Learn" duration="5">
+      <google-codelab-step label="Overview &amp; What You Will Learn" duration="5">
         <h2 is-upgraded>Why Typed Decision Models Instead of Generative LLMs?</h2>
 <p>Safety gates, robotics planners, and ADAS arbitration stacks do not need an autoregressive LLM generating 200 prose tokens per step. They need <strong>one deterministic forward pass</strong> answering structured questions over system telemetry:</p>
 <ul>
@@ -60,7 +60,7 @@
 
       </google-codelab-step>
     
-      <google-codelab-step label="2. Architecture Deep Dive &amp; ABI Isolation" duration="5">
+      <google-codelab-step label="Architecture Deep Dive &amp; ABI Isolation" duration="5">
         <p class="image-container"><img alt="QNX OS 8.0 Deployment Topology" src="img/8f1e9608be57f18e.svg"></p>
 <h2 is-upgraded>2.1 Five-Layer Adapter Architecture</h2>
 <p class="image-container"><img alt="5-Layer Decision Inference Adapter Architecture" src="img/c886e24b86f6b372.svg"></p>
@@ -91,7 +91,7 @@
 
       </google-codelab-step>
     
-      <google-codelab-step label="3. Lab 1 — Host Build, Verification &amp; Synthetic Risk Gate" duration="8">
+      <google-codelab-step label="Lab 1 — Host Build, Verification &amp; Synthetic Risk Gate" duration="8">
         <p>Let&#39;s compile all host targets and verify deterministic unit tests and Python calibration parity first (no QNX VM needed).</p>
 <pre><code language="language-bash" class="language-bash">cd hackathon-entry/entry-03-decision-inference
 cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Release
@@ -132,8 +132,7 @@ python3 scripts/generate_risk_model.py --out models/risk_model.onnx --dim 8
 
       </google-codelab-step>
     
-      <google-codelab-step label="4. Lab 2 — QNX 8.0 Cross-Compile &amp; 
-Laya 421M FP16 Target Deployment" duration="10">
+      <google-codelab-step label="Lab 2 — QNX 8.0 Cross-Compile &amp; Laya 421M FP16 Target Deployment" duration="10">
         <h2 is-upgraded>4.1 Stage <code>onnxruntime</code> APK Sysroot &amp; Build QNX Binaries</h2>
 <p>On your QNX 8.0 target (<code>pkgin install onnxruntime</code> gives <code>1.24.4-r0</code>), copy <code>libonnxruntime.so*</code> and C API headers into <code>$HOME/qnx-ort-sysroot/{include/onnxruntime,lib}</code> on your build host, then cross-compile:</p>
 <pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
@@ -144,11 +143,7 @@ cmake -S . -B build-qnx \
   -DCMAKE_BUILD_TYPE=Release
 cmake --build build-qnx -j
 </code></pre>
-<p><em>(For Raspberry Pi 5 / ARM64 targets, swap </em></p>
-<p><em><code>-DQNX_ARCH=x86_64</code></em></p>
-<p><em> with </em></p>
-<p><em><code>-DQNX_ARCH=aarch64le</code></em></p>
-<p><em>.)</em></p>
+<p><em>(For Raspberry Pi 5 / ARM64 targets, swap <code>-DQNX_ARCH=x86_64</code> with <code>-DQNX_ARCH=aarch64le</code>.)</em></p>
 <p>Verify ABI isolation with <code>ntox86_64-readelf -d build-qnx/service/ladecided | grep NEEDED</code> — <code>libonnxruntime.so</code> and <code>libllama.so</code> MUST NOT appear in <code>ladecided</code> or <code>detinfer</code>! Only <code>ort_c_worker</code> links <code>libonnxruntime.so</code>.</p>
 <h2 is-upgraded>4.2 Deploy &amp; Run Laya (<code>421M FP16</code>) on QNX 8.0</h2>
 <p>Download HuggingFace bundle <a href="https://huggingface.co/onnx-community/laya-typed-decisions-ONNX" target="_blank"><code>onnx-community/laya-typed-decisions-ONNX</code></a> onto your QNX target (<code>/data/home/qnxuser/models/laya/</code>):</p>
@@ -185,9 +180,7 @@ ORT_C_WORKER_PATH=/tmp/ort_c_worker /tmp/ladecided \
 
       </google-codelab-step>
     
-      <google-codelab-step label="5. Lab 3 — 
-/v1/systemone HTTP Daemon, Micro-Batching &amp; 
-fallback_chain" duration="8">
+      <google-codelab-step label="Lab 3 — /v1/systemone HTTP Daemon, Micro-Batching &amp; fallback_chain" duration="8">
         <p class="image-container"><img alt="/v1/systemone Micro-Batching &amp; Fallback Sequence" src="img/8eb62c245c075e74.svg"></p>
 <p><code>ladecided --serve-http</code> starts a zero-dependency POSIX/<code>-lsocket</code> HTTP/1.1 daemon (1 MiB max body size, CRLF injection rejection, bounded micro-batch FIFO queue).</p>
 <h2 is-upgraded>5.1 Start the HTTP Service</h2>
@@ -233,7 +226,7 @@ fallback_chain" duration="8">
 
       </google-codelab-step>
     
-      <google-codelab-step label="6. Lab 4 — Extending Adapters &amp; Connecting the 5-Entry QNX Stack" duration="9">
+      <google-codelab-step label="Lab 4 — Extending Adapters &amp; Connecting the 5-Entry QNX Stack" duration="9">
         <h2 is-upgraded>6.1 Adding Models Without Guessing Hardware Limits</h2>
 <table>
 <tr><td colspan="1" rowspan="1"><p>Tier</p>
@@ -307,7 +300,7 @@ fallback_chain" duration="8">
 
       </google-codelab-step>
     
-      <google-codelab-step label="7. CLI &amp; API Quick Reference" duration="2">
+      <google-codelab-step label="CLI &amp; API Quick Reference" duration="2">
         <table>
 <tr><td colspan="1" rowspan="1"><p>Binary / Tool</p>
 </td><td colspan="1" rowspan="1"><p>Key Flags</p>
@@ -330,7 +323,7 @@ fallback_chain" duration="8">
 
       </google-codelab-step>
     
-      <google-codelab-step label="8. Cleanup &amp; References" duration="2">
+      <google-codelab-step label="Cleanup &amp; References" duration="2">
         <p>Stop any background <code>ladecided</code> daemon (<code>SIGTERM</code> triggers clean <code>name_detach</code> + socket shutdown) and inspect <a href="../test-plan.md" target="_blank"><strong>test-plan.md</strong></a> for full host + QNX pass criteria.</p>
 <ul>
 <li><strong>Adapter Extension Guide: </strong><a href="extending-adapters.md" target="_blank">docs/extending-adapters.md</a></li>
